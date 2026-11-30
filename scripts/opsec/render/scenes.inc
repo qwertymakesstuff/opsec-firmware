@@ -49,6 +49,8 @@ static const struct {
     {"pop_error", 0, scene_pop_error},
     {"loading", 0, scene_loading},
     {"archive", 0, scene_archive},
+    {"statusbar", 0, scene_statusbar},
+    {"device_info", 0, scene_device_info},
     {"splash_1", 180, splash_at},
     {"splash_2", 560, splash_at},
     {"splash_3", 1400, splash_at},

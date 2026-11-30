@@ -45,13 +45,21 @@ def themed(pgm, theme):
 
 DOC_SCENES = [
     ("splash_3", "Boot splash"),
-    ("home", "Home"),
+    ("home", "Home: Dock layout (D-pad launcher)"),
+    ("home_focus", "Home: Focus layout"),
+    ("home_alert", "Home: radio on, SD error, low battery"),
+    ("home_locked", "Idle / locked"),
+    ("lock_hint", "Unlock instructions"),
     ("launcher_top", "Launcher"),
     ("lock_menu", "Lock menu"),
     ("varlist", "Settings list"),
+    ("device_info", "Device info"),
+    ("archive", "File browser"),
     ("submenu", "Submenu"),
-    ("home_alert", "Home: radio on, no SD, PIN off"),
-    ("dialog", "Dialog"),
+    ("pop_saved", "Saved"),
+    ("pop_error", "Error dialog"),
+    ("pop_reading", "Waiting"),
+    ("dialog", "Confirmation"),
 ]
 
 

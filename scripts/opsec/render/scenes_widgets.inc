@@ -1,8 +1,8 @@
 #include "../../../applications/services/gui/modules/menu.c"
 
 static const struct { const char* label; const Icon* icon; } launcher_items[] = {
-    {"Sub-GHz", &A_Sub1ghz_14}, {"125 kHz RFID", &A_125khz_14}, {"NFC", &A_NFC_14},
-    {"Infrared", &A_Infrared_14}, {"GPIO", &A_GPIO_14}, {"iButton", &A_iButton_14},
+    {"Sub-GHz", &A_Sub1ghz_14}, {"NFC", &A_NFC_14}, {"125 kHz RFID", &A_125khz_14},
+    {"iButton", &A_iButton_14}, {"Infrared", &A_Infrared_14}, {"GPIO", &A_GPIO_14},
     {"Bad USB", &A_BadUsb_14}, {"U2F", &A_U2F_14}, {"Apps", &A_Plugins_14},
     {"Settings", &A_Settings_14},
 };
@@ -194,4 +194,35 @@ static void scene_archive(Canvas* c) {
     }
     canvas_set_color(c, ColorBlack);
     elements_scrollbar_pos(c, 126, 15, 49, 1, 9);
+}
+
+static void scene_statusbar(Canvas* c) {
+    const Icon* left[] = {&I_SDcardMounted_11x8, &I_SDcardFail_11x8, &I_Bluetooth_Idle_5x8,
+                          &I_Bluetooth_Connected_16x8, &I_Muted_8x8, &I_Rpc_active_7x8,
+                          &I_GameMode_11x8, &I_Hidden_window_9x8, &I_Lock_7x8};
+    int32_t x = 2;
+    for(size_t i = 0; i < COUNT_OF(left); i++) {
+        canvas_draw_icon(c, x, 2, left[i]);
+        x += icon_get_width(left[i]) + 2;
+    }
+    for(int32_t d = 0; d < 128; d += 2) canvas_draw_dot(c, d, 11);
+    canvas_draw_icon(c, 128 - 28, 20, &I_Battery_26x8);
+    canvas_draw_box(c, 128 - 26, 22, 15, 4);
+    canvas_set_font(c, FontSecondary);
+    canvas_draw_str(c, 2, 28, "Status icons, 1:1");
+}
+
+#include <gui/view.h>
+#include <opsec/opsec.h>
+#include "out/device_info.inc"
+static void scene_device_info(Canvas* c) {
+    OpsecDeviceInfoModel m = {.battery = 87, .battery_known = true};
+    const char* labels[] = {"NAME", "FIRMWARE", "BATTERY", "SD CARD", "BLUETOOTH", "UPTIME"};
+    const char* values[] = {"Ulumu", "OPSEC 0.2.0", "87% 4.02V 28C", "29812/30436 MB FREE",
+                            "OFF 3A:91:4C", "2h 14m 09s"};
+    for(int i = 0; i < 6; i++) {
+        m.label[i] = labels[i];
+        snprintf(m.value[i], sizeof(m.value[i]), "%s", values[i]);
+    }
+    opsec_device_info_draw(c, &m);
 }

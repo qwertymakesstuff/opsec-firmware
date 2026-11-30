@@ -21,6 +21,9 @@ LOCKED_C="$ROOT/applications/services/desktop/views/desktop_view_locked.c"
 sed -n '/^\/\* OPSEC header: bold tab name/,/^static void archive_view_render/p' \
   "$ROOT/applications/main/archive/views/archive_browser_view.c" | sed '$d' \
   > "$OUT/archive_header.inc"
+sed -n '/^#define INFO_ROWS/,/^void opsec_device_info_refresh/p' \
+  "$ROOT/applications/settings/opsec_settings/opsec_device_info.c" | sed '$d' \
+  > "$OUT/device_info.inc"
 
 SRCS=(
   "$HERE/host_stubs.c"

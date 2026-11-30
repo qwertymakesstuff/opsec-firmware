@@ -232,6 +232,7 @@ def main():
     import opsec_pictograms  # noqa: E402
 
     generated += opsec_icons.build(ICONS, grid)
+    generated += opsec_icons.build_status(ICONS, grid)
     generated += opsec_pictograms.build(ICONS, grid)
 
     # Animated icon folders are regenerated from scratch so stale frames

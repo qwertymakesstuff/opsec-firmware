@@ -21,6 +21,23 @@ applications and the application API of the official firmware.
 - **Compatibility first.** Shared widgets keep their geometry and API.
   Changes stay inside each widget's existing footprint.
 
+### Design tokens
+
+The brief's palette, expressed in what a 1-bit panel can display:
+
+| Token | Intent | On the panel | LED |
+|---|---|---|---|
+| Background | near-black | unlit pixels (dark mode = hardware inversion) | |
+| Surface | dark charcoal | sparse 1/8 dither (`opsec_ui_draw_surface`), never under text | |
+| Text primary | off-white | lit pixels, `FontPrimary` / `FontSecondary` | |
+| Text secondary | subdued gray | `OpsecUiFontMicro`, dotted rules | |
+| Accent | muted tactical green | solid inverted fill (selection, OPSEC mark) | green |
+| Warning | restrained amber / red | solid chip with `!` marker | amber / red |
+
+Real gray, colour or gradients are not possible: each pixel is on or off,
+and the backlight colour is fixed in hardware. Gray is suggested by density
+(dither, dotted rules, smaller type), and colour exists only on the RGB LED.
+
 ### Typography
 
 | Role | Font | Use |
@@ -37,7 +54,9 @@ applications and the application API of the official firmware.
 |---|---|
 | Header | `opsec_ui_draw_header()`: bold title, micro meta text, 1px rule |
 | Rule | `opsec_ui_draw_rule()`: solid or dotted separator |
-| Chip | `opsec_ui_draw_chip()`: outline = idle, solid = attention, dotted = off |
+| Chip | `opsec_ui_draw_chip()`: outline = idle, solid = attention, dotted = off, warning = solid with `!` |
+| Surface | `opsec_ui_draw_surface()`: charcoal dither panel |
+| Battery | `opsec_ui_draw_battery()`: 13x7 glyph with charge marker |
 | Hint | `opsec_ui_draw_hint()`: key glyph and label for on-screen legends |
 | Selection | `opsec_ui_draw_selection()`: standard inverted row |
 | Meter | `opsec_ui_draw_meter()`: thin level or progress bar |
@@ -52,14 +71,21 @@ Chip semantics are system-wide. Solid means "this needs your attention"
 | Area | Change |
 |---|---|
 | Boot | OPSEC splash (wordmark reveal, rule, version) and a dim green LED fade |
-| Home | OPSEC home: clock, date, SD / BT / PIN / mute status chips. Classic desktop with the dolphin available in Settings > OPSEC |
+| LED | Green identity cues (boot, lock, unlock, confirm). Amber warning and red error cues are available to OPSEC apps |
+| Home | **Dock** layout (default): clock, date, battery and status chips, plus a D-pad dock whose cells show what each physical button does: OK = menu (OPSEC mark), Up = lock, Down = files, Left / Right = favourites with their real app icons. **Focus** layout: centered clock. Classic dolphin desktop available in Settings > OPSEC |
+| Idle / lock | The home screen switches to a locked variant: the dock collapses to a lock badge. The lock animation is a shutter, the unlock instructions are a card, and labels replace the dolphin art |
+| Status | Low battery (10% or less, not charging) and SD errors show as warning chips. An active Bluetooth radio shows as a solid chip |
 | Dolphin | XP keeps accumulating while the OPSEC home is shown. Switching to Classic restores animations, level-ups and Passport progress |
-| Launcher | 4-row list (one more row than stock), inverted selection with bold label and position counter, new icon set |
+| Launcher | 4-row list (one more row than stock), inverted selection with bold label and position counter, new icon set. Apps are grouped by function: radio and access tags (Sub-GHz, NFC, 125 kHz RFID, iButton, Infrared), then hardware and USB (GPIO, Bad USB, U2F), then Apps and Settings |
+| Pictograms | Dolphin illustrations on done / saved / deleted / success / waiting / warning screens are replaced by geometric pictograms of the same size, drawn only inside each original's silhouette so app text never collides |
+| Loading | 8-frame dotted ring spinner replaces the hourglass in every loading state |
+| Status icons | SD, SD error, muted, RPC session, dummy mode, hidden window and lock redrawn in the 1px outline style |
+| File browsing | Archive header with tab position and navigation glyphs. Rounded selection bar shared with all lists |
 | Status bar | Decorative strip and frames removed. Icon groups sit on cleared pads with dotted underlines |
 | Lists | Submenu header rule, rounded selection, triangle value arrows in settings lists |
 | Buttons | Bottom tabs with rounded corners, same footprint |
 | Lock menu | List style, matches the home screen |
-| Settings | New Settings > OPSEC: Dark Mode, Home Screen, Boot Splash, LED Cues |
+| Settings | New Settings > OPSEC: Dark Mode, Home Screen, Home Layout, Boot Splash, LED Cues, Device Info (name, firmware, battery charge, voltage and temperature, SD space, Bluetooth, uptime) |
 | About | OPSEC screen first, firmware screen titled with OPSEC version. Hardware regulatory screens are unchanged |
 | Build | `FIRMWARE_ORIGIN = "OPSEC"`, `DIST_SUFFIX = "opsec"` |
 
@@ -71,12 +97,13 @@ applications/services/opsec/      OPSEC service (record "opsec")
   opsec_ui.h                      public UI components
   opsec_settings.c                /int/.opsec.settings (saved_struct v1)
   opsec_splash.c                  boot splash
-applications/settings/opsec_settings/   Settings > OPSEC
+applications/settings/opsec_settings/   Settings > OPSEC, Device Info page
 applications/services/desktop/views/desktop_view_opsec_home*   home screen
 applications/services/gui/        canvas inversion, status bar, widgets
 assets/icons/Opsec/               mark, wordmark, logotype
 scripts/opsec/opsec_assets.py     pixel-art source for OPSEC assets
-scripts/opsec/opsec_icons.py      main menu icon set source
+scripts/opsec/opsec_icons.py      main menu and status bar icon source
+scripts/opsec/opsec_pictograms.py system pictograms and loading spinner
 scripts/opsec/render/             host screen renderer
 ```
 
@@ -109,14 +136,16 @@ opsec_cue(opsec, OpsecCueConfirm);
 furi_record_close(RECORD_OPSEC);
 ```
 
-Apps that use `opsec_*` symbols require OPSEC firmware (API 88.6 or
+Apps that use `opsec_*` symbols require OPSEC firmware (API 88.7 or
 later). Apps that don't use them run unchanged on both OPSEC and official
 firmware.
 
 ## Compatibility
 
-- The API changes are additions only (88.5 to 88.6). Existing FAPs keep
+- The API changes are additions only (88.5 to 88.7). Existing FAPs keep
   loading.
+- Replaced artwork keeps its asset names and pixel sizes, so code that draws
+  it is unchanged.
 - Widget functions keep their signatures and screen footprints. Only the
   rendering style changed.
 - Display inversion is transparent to applications, including direct-draw
@@ -144,7 +173,8 @@ python3 scripts/opsec/render/render.py     # scripts/opsec/render/out/*.png
 ### Editing OPSEC artwork
 
 Edit the ASCII grids in `scripts/opsec/opsec_assets.py` or
-`scripts/opsec/opsec_icons.py`, then run:
+`scripts/opsec/opsec_icons.py`, or the drawing functions in
+`scripts/opsec/opsec_pictograms.py`, then run:
 
 ```bash
 python3 scripts/opsec/opsec_assets.py
@@ -154,6 +184,9 @@ python3 scripts/opsec/opsec_assets.py
 
 - Colour is not possible: the panel is monochrome with a fixed backlight.
   The green accent exists only on the RGB LED.
-- Some app-specific screens keep upstream artwork: Archive tab header, first
-  start slideshow, dolphin-themed popups in individual apps.
+- Some screens keep upstream artwork: the first-start slideshow, the 10px
+  file-type icons in the file browser, and a few one-off illustrations in
+  individual apps.
+- Favourites that are SD-card apps outside the main menu show a generic app
+  tile in the dock, because their icon is stored inside the .fap file.
 - The Flipper hardware regulatory screens in About are intentionally kept.

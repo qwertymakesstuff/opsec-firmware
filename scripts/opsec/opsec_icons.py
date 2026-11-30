@@ -554,3 +554,95 @@ def build(icons_root, grid):
             out.append((path, rows))
         out.append((os.path.join(icons_root, folder, "frame_rate"), str(frame_rate)))
     return out
+
+
+# --- Status bar icons ------------------------------------------------------
+# Same sizes as upstream, 1px outline style to match the rest of OPSEC.
+STATUS = {
+    "SDcardMounted_11x8": """
+    ..#########
+    .#........#
+    #..#.#.#..#
+    #..#.#.#..#
+    #.........#
+    #.........#
+    #.........#
+    ###########
+    """,
+    "SDcardFail_11x8": """
+    ..#########
+    .#........#
+    #...#...#.#
+    #....#.#..#
+    #.....#...#
+    #....#.#..#
+    #...#...#.#
+    ###########
+    """,
+    "Muted_8x8": """
+    ...#....
+    ..##...#
+    ###.#.#.
+    #...##..
+    #...#...
+    ###.#...
+    ..##.#..
+    ...#..#.
+    """,
+    "Rpc_active_7x8": """
+    .#####.
+    #.....#
+    #.#.#.#
+    #.....#
+    .#####.
+    ...#...
+    ..###..
+    .......
+    """,
+    "GameMode_11x8": """
+    .#########.
+    #.........#
+    #..#...##.#
+    #.###.....#
+    #..#...##.#
+    #.........#
+    .###...###.
+    ...........
+    """,
+    "Lock_7x8": """
+    ..###..
+    .#...#.
+    .#...#.
+    #######
+    #.....#
+    #..#..#
+    #.....#
+    #######
+    """,
+    "Hidden_window_9x8": """
+    ..#######
+    ..#.....#
+    #######.#
+    #.....#.#
+    #.....#.#
+    #.....###
+    #.....#..
+    #######..
+    """,
+}
+
+
+# Status icons that live outside assets/icons/StatusBar
+STATUS_FOLDER = {"Lock_7x8": "SubGhz"}
+
+
+def build_status(icons_root, grid):
+    out = []
+    for name, art in STATUS.items():
+        rows = grid(art)
+        w, h = (int(v) for v in name.rsplit("_", 1)[1].split("x"))
+        if len(rows) != h or len(rows[0]) != w:
+            raise ValueError(f"{name}: expected {w}x{h}")
+        folder = STATUS_FOLDER.get(name, "StatusBar")
+        out.append((os.path.join(icons_root, folder, f"{name}.png"), rows))
+    return out

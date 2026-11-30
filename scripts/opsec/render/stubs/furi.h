@@ -16,13 +16,16 @@ extern "C" {
 
 /* furi malloc returns zeroed memory, firmware code relies on it */
 #define malloc(size) calloc(1, (size))
-#define UNUSED(x) (void)(x)
+#define UNUSED(x)    (void)(x)
 #define FURI_DEPRECATED
 #define FURI_PACKED __attribute__((packed))
-#define FURI_WEAK __attribute__((weak))
+#define FURI_WEAK   __attribute__((weak))
 typedef struct FuriTimer FuriTimer;
 typedef void (*FuriTimerCallback)(void* context);
-typedef enum { FuriTimerTypeOnce, FuriTimerTypePeriodic } FuriTimerType;
+typedef enum {
+    FuriTimerTypeOnce,
+    FuriTimerTypePeriodic
+} FuriTimerType;
 FuriTimer* furi_timer_alloc(FuriTimerCallback cb, FuriTimerType type, void* ctx);
 void furi_timer_free(FuriTimer* t);
 int furi_timer_start(FuriTimer* t, uint32_t ticks);
@@ -37,24 +40,48 @@ int furi_timer_is_running(FuriTimer* t);
 #ifndef CLAMP
 #define CLAMP(x, upper, lower) (MIN(upper, MAX(x, lower)))
 #endif
-#define COUNT_OF(x) (sizeof(x) / sizeof(x[0]))
-#define FURI_CONST_ASSIGN(x, y) (*(typeof(x)*)&(x) = (y))
+#define COUNT_OF(x)                 (sizeof(x) / sizeof(x[0]))
+#define FURI_CONST_ASSIGN(x, y)     (*(typeof(x)*)&(x) = (y))
 #define FURI_CONST_ASSIGN_PTR(x, y) (*(void**)&(x) = (void*)(y))
 
 void host_crash(const char* msg, const char* file, int line);
-#define furi_crash(...)  host_crash("crash", __FILE__, __LINE__)
-#define furi_check(x, ...)  do { if(!(x)) host_crash(#x, __FILE__, __LINE__); } while(0)
+#define furi_crash(...) host_crash("crash", __FILE__, __LINE__)
+#define furi_check(x, ...)                           \
+    do {                                             \
+        if(!(x)) host_crash(#x, __FILE__, __LINE__); \
+    } while(0)
 #define furi_assert(x, ...) furi_check(x)
-#define furi_break(x) furi_check(x)
+#define furi_break(x)       furi_check(x)
 
-#define FURI_LOG_E(tag, ...) do { UNUSED(tag); } while(0)
-#define FURI_LOG_W(tag, ...) do { UNUSED(tag); } while(0)
-#define FURI_LOG_I(tag, ...) do { UNUSED(tag); } while(0)
-#define FURI_LOG_D(tag, ...) do { UNUSED(tag); } while(0)
-#define FURI_LOG_T(tag, ...) do { UNUSED(tag); } while(0)
+#define FURI_LOG_E(tag, ...) \
+    do {                     \
+        UNUSED(tag);         \
+    } while(0)
+#define FURI_LOG_W(tag, ...) \
+    do {                     \
+        UNUSED(tag);         \
+    } while(0)
+#define FURI_LOG_I(tag, ...) \
+    do {                     \
+        UNUSED(tag);         \
+    } while(0)
+#define FURI_LOG_D(tag, ...) \
+    do {                     \
+        UNUSED(tag);         \
+    } while(0)
+#define FURI_LOG_T(tag, ...) \
+    do {                     \
+        UNUSED(tag);         \
+    } while(0)
 
-typedef enum { FuriStatusOk = 0, FuriStatusError = -1 } FuriStatus;
-typedef enum { FuriMutexTypeNormal, FuriMutexTypeRecursive } FuriMutexType;
+typedef enum {
+    FuriStatusOk = 0,
+    FuriStatusError = -1
+} FuriStatus;
+typedef enum {
+    FuriMutexTypeNormal,
+    FuriMutexTypeRecursive
+} FuriMutexType;
 typedef struct FuriMutex FuriMutex;
 #define FuriWaitForever 0xFFFFFFFFU
 FuriMutex* furi_mutex_alloc(FuriMutexType type);
@@ -67,6 +94,7 @@ uint32_t furi_ms_to_ticks(uint32_t ms);
 void furi_delay_ms(uint32_t ms);
 void furi_delay_us(uint32_t us);
 
+typedef struct FuriPubSub FuriPubSub;
 typedef struct FuriString FuriString;
 FuriString* furi_string_alloc(void);
 FuriString* furi_string_alloc_set_str(const char* s);
@@ -87,15 +115,30 @@ void furi_string_set_strn(FuriString* s, const char* str, size_t n);
 int furi_string_printf(FuriString* s, const char* fmt, ...);
 int furi_string_cat_printf(FuriString* s, const char* fmt, ...);
 size_t furi_string_search_char(const FuriString* s, char c, size_t start);
-#define FURI_STRING_FAILURE ((size_t)-1)
+#define FURI_STRING_FAILURE ((size_t) - 1)
 void furi_string_trim(FuriString* s, const char* chars);
 FuriString* furi_string_alloc_set_fs(const FuriString* s);
 bool furi_string_empty(const FuriString* s);
 FuriString* furi_string_alloc_printf(const char* fmt, ...);
 uint32_t furi_kernel_get_tick_frequency(void);
-#define furi_string_alloc_set(x) _Generic((x), char*: furi_string_alloc_set_str, const char*: furi_string_alloc_set_str, default: furi_string_alloc_set_fs)(x)
-#define furi_string_set(a, b) _Generic((b), char*: furi_string_set_str, const char*: furi_string_set_str, default: furi_string_set)(a, b)
-#define furi_string_cat(a, b) _Generic((b), char*: furi_string_cat_str, const char*: furi_string_cat_str, default: furi_string_cat)(a, b)
+#define furi_string_alloc_set(x)                \
+    _Generic(                                   \
+        (x),                                    \
+        char*: furi_string_alloc_set_str,       \
+        const char*: furi_string_alloc_set_str, \
+        default: furi_string_alloc_set_fs)(x)
+#define furi_string_set(a, b)             \
+    _Generic(                             \
+        (b),                              \
+        char*: furi_string_set_str,       \
+        const char*: furi_string_set_str, \
+        default: furi_string_set)(a, b)
+#define furi_string_cat(a, b)             \
+    _Generic(                             \
+        (b),                              \
+        char*: furi_string_cat_str,       \
+        const char*: furi_string_cat_str, \
+        default: furi_string_cat)(a, b)
 
 #ifdef __cplusplus
 }

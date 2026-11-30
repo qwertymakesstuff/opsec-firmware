@@ -4,16 +4,21 @@
 #include <gui/modules/variable_item_list.h>
 #include <opsec/opsec.h>
 
+#include "opsec_device_info.h"
+
 typedef struct {
     Opsec* opsec;
     OpsecSettings settings;
     Gui* gui;
     ViewDispatcher* view_dispatcher;
     VariableItemList* list;
+    OpsecDeviceInfo* device_info;
+    uint32_t device_info_index;
 } OpsecSettingsApp;
 
 typedef enum {
     OpsecSettingsViewList,
+    OpsecSettingsViewDeviceInfo,
 } OpsecSettingsView;
 
 static const char* const on_off_text[] = {"OFF", "ON"};
@@ -82,6 +87,19 @@ static uint32_t opsec_settings_exit(void* context) {
     return VIEW_NONE;
 }
 
+static uint32_t opsec_settings_back_to_list(void* context) {
+    UNUSED(context);
+    return OpsecSettingsViewList;
+}
+
+static void opsec_settings_enter_callback(void* context, uint32_t index) {
+    OpsecSettingsApp* app = context;
+    if(index == app->device_info_index) {
+        opsec_device_info_refresh(app->device_info);
+        view_dispatcher_switch_to_view(app->view_dispatcher, OpsecSettingsViewDeviceInfo);
+    }
+}
+
 int32_t opsec_settings_app(void* p) {
     UNUSED(p);
 
@@ -111,6 +129,18 @@ int32_t opsec_settings_app(void* p) {
     opsec_settings_add_toggle(
         app, "LED Cues", app->settings.led_cues, opsec_settings_led_cues_changed);
 
+    // Read-only status page. One value with no text: no arrows, Left/Right
+    // do nothing (0 values would underflow the list's bounds checks).
+    // Index = number of items added above.
+    app->device_info_index = 5;
+    variable_item_list_add(app->list, "Device Info", 1, NULL, app);
+    variable_item_list_set_enter_callback(app->list, opsec_settings_enter_callback, app);
+
+    app->device_info = opsec_device_info_alloc();
+    View* info_view = opsec_device_info_get_view(app->device_info);
+    view_set_previous_callback(info_view, opsec_settings_back_to_list);
+    view_dispatcher_add_view(app->view_dispatcher, OpsecSettingsViewDeviceInfo, info_view);
+
     View* view = variable_item_list_get_view(app->list);
     view_set_previous_callback(view, opsec_settings_exit);
     view_dispatcher_add_view(app->view_dispatcher, OpsecSettingsViewList, view);
@@ -119,6 +149,8 @@ int32_t opsec_settings_app(void* p) {
     view_dispatcher_run(app->view_dispatcher);
 
     view_dispatcher_remove_view(app->view_dispatcher, OpsecSettingsViewList);
+    view_dispatcher_remove_view(app->view_dispatcher, OpsecSettingsViewDeviceInfo);
+    opsec_device_info_free(app->device_info);
     variable_item_list_free(app->list);
     view_dispatcher_free(app->view_dispatcher);
     furi_record_close(RECORD_GUI);
