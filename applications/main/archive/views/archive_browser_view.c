@@ -2,6 +2,8 @@
 #include "toolbox/path.h"
 #include <furi.h>
 #include "archive_browser_view.h"
+
+#include <opsec/opsec_ui.h>
 #include "../helpers/archive_browser.h"
 
 #define SCROLL_INTERVAL (333)
@@ -99,22 +101,16 @@ static void render_item_menu(Canvas* canvas, ArchiveBrowserViewModel* model) {
 static void archive_draw_frame(Canvas* canvas, uint16_t idx, bool scrollbar, bool moving) {
     uint8_t x_offset = moving ? MOVE_OFFSET : 0;
 
+    // OPSEC: shared rounded selection bar
     canvas_set_color(canvas, ColorBlack);
-    canvas_draw_box(
+    canvas_draw_rbox(
         canvas,
         0 + x_offset,
         15 + idx * FRAME_HEIGHT,
         (scrollbar ? 122 : 127) - x_offset,
-        FRAME_HEIGHT);
-
+        FRAME_HEIGHT,
+        2);
     canvas_set_color(canvas, ColorWhite);
-    canvas_draw_dot(canvas, 0 + x_offset, 15 + idx * FRAME_HEIGHT);
-    canvas_draw_dot(canvas, 1 + x_offset, 15 + idx * FRAME_HEIGHT);
-    canvas_draw_dot(canvas, 0 + x_offset, (15 + idx * FRAME_HEIGHT) + 1);
-
-    canvas_draw_dot(canvas, 0 + x_offset, (15 + idx * FRAME_HEIGHT) + 11);
-    canvas_draw_dot(canvas, scrollbar ? 121 : 126, 15 + idx * FRAME_HEIGHT);
-    canvas_draw_dot(canvas, scrollbar ? 121 : 126, (15 + idx * FRAME_HEIGHT) + 11);
 }
 
 static void archive_draw_loading(Canvas* canvas, ArchiveBrowserViewModel* model) {
@@ -203,40 +199,44 @@ static void draw_list(Canvas* canvas, ArchiveBrowserViewModel* model) {
     }
 }
 
+/* OPSEC header: bold tab name, tab position and navigation glyphs on the
+ * right, dotted rule underneath. Same 13px height as before. */
 static void archive_render_status_bar(Canvas* canvas, ArchiveBrowserViewModel* model) {
     furi_assert(model);
 
     const char* tab_name = ArchiveTabNames[model->tab_idx];
 
-    canvas_draw_icon(canvas, 0, 0, &I_Background_128x11);
-
     canvas_set_color(canvas, ColorWhite);
-    canvas_draw_box(canvas, 0, 0, 50, 13);
-    canvas_draw_box(canvas, 107, 0, 20, 13);
-
+    canvas_draw_box(canvas, 0, 0, 128, 13);
     canvas_set_color(canvas, ColorBlack);
-    canvas_draw_rframe(canvas, 0, 0, 51, 13, 1); // frame
-    canvas_draw_line(canvas, 49, 1, 49, 11); // shadow right
-    canvas_draw_line(canvas, 1, 11, 49, 11); // shadow bottom
-    canvas_draw_str_aligned(canvas, 25, 9, AlignCenter, AlignBottom, tab_name);
 
-    canvas_draw_rframe(canvas, 107, 0, 21, 13, 1);
-    canvas_draw_line(canvas, 126, 1, 126, 11);
-    canvas_draw_line(canvas, 108, 11, 126, 11);
+    canvas_set_font(canvas, FontPrimary);
+    canvas_draw_str(canvas, 2, 10, tab_name);
 
     if(model->move_fav) {
-        canvas_draw_icon(canvas, 110, 4, &I_ButtonUp_7x4);
-        canvas_draw_icon(canvas, 117, 4, &I_ButtonDown_7x4);
+        opsec_ui_draw_glyph(canvas, 113, 3, OpsecUiGlyphUp);
+        opsec_ui_draw_glyph(canvas, 120, 3, OpsecUiGlyphDown);
+        opsec_ui_set_font(canvas, OpsecUiFontMicro);
+        canvas_draw_str_aligned(canvas, 110, 9, AlignRight, AlignBottom, "MOVE");
     } else {
-        canvas_draw_icon(canvas, 111, 2, &I_ButtonLeft_4x7);
-        canvas_draw_icon(canvas, 119, 2, &I_ButtonRight_4x7);
+        char position[8];
+        snprintf(
+            position,
+            sizeof(position),
+            "%u/%u",
+            (unsigned)(model->tab_idx + 1) % 100,
+            (unsigned)ArchiveTabTotal % 100);
+        opsec_ui_draw_glyph(canvas, 113, 3, OpsecUiGlyphLeft);
+        opsec_ui_draw_glyph(canvas, 120, 3, OpsecUiGlyphRight);
+        opsec_ui_set_font(canvas, OpsecUiFontMicro);
+        canvas_draw_str_aligned(canvas, 110, 9, AlignRight, AlignBottom, position);
     }
 
-    canvas_set_color(canvas, ColorWhite);
-    canvas_draw_dot(canvas, 50, 0);
-    canvas_draw_dot(canvas, 127, 0);
+    for(int32_t x = 0; x < 128; x += 2) {
+        canvas_draw_dot(canvas, x, 12);
+    }
 
-    canvas_set_color(canvas, ColorBlack);
+    canvas_set_font(canvas, FontSecondary);
 }
 
 static void archive_view_render(Canvas* canvas, void* mdl) {

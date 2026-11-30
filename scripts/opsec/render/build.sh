@@ -18,6 +18,9 @@ LOCKED_C="$ROOT/applications/services/desktop/views/desktop_view_locked.c"
   sed -n '/^\/\* OPSEC shutter/,/^static bool desktop_view_locked_doors_move/p' "$LOCKED_C" | sed '$d'
   sed -n '/^static void desktop_view_locked_draw(Canvas/,/^View\* desktop_view_locked_get_view/p' "$LOCKED_C" | sed '$d'
 } > "$OUT/locked_draw.inc"
+sed -n '/^\/\* OPSEC header: bold tab name/,/^static void archive_view_render/p' \
+  "$ROOT/applications/main/archive/views/archive_browser_view.c" | sed '$d' \
+  > "$OUT/archive_header.inc"
 
 SRCS=(
   "$HERE/host_stubs.c"

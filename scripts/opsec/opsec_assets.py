@@ -228,12 +228,11 @@ def build_identity():
 def main():
     generated = []
     generated += build_identity()
-    try:
-        import opsec_icons  # noqa: E402  (sibling module)
+    import opsec_icons  # noqa: E402  (sibling modules, see __main__)
+    import opsec_pictograms  # noqa: E402
 
-        generated += opsec_icons.build(ICONS, grid)
-    except ImportError:
-        pass
+    generated += opsec_icons.build(ICONS, grid)
+    generated += opsec_pictograms.build(ICONS, grid)
 
     # Animated icon folders are regenerated from scratch so stale frames
     # from a previous design never leak into an animation.

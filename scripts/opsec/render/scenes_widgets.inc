@@ -138,3 +138,60 @@ static void locked_state(Canvas* c, DesktopViewLockedState st, int8_t offset) {
 }
 static void scene_lock_shutter(Canvas* c) { locked_state(c, DesktopViewLockedStateDoorsClosing, -25); }
 static void scene_lock_hint(Canvas* c) { locked_state(c, DesktopViewLockedStateLockedHintShown, 0); }
+
+/* Popup / dialog reproductions of real app scenes (positions copied) */
+static void popup_like(
+    Canvas* c, const Icon* icon, int32_t ix, int32_t iy,
+    const char* header, int32_t hx, int32_t hy, Align hh, Align hv,
+    const char* text, int32_t tx, int32_t ty, Align th, Align tv) {
+    if(icon) canvas_draw_icon(c, ix, iy, icon);
+    if(header) {
+        canvas_set_font(c, FontPrimary);
+        elements_multiline_text_aligned(c, hx, hy, hh, hv, header);
+    }
+    if(text) {
+        canvas_set_font(c, FontSecondary);
+        elements_multiline_text_aligned(c, tx, ty, th, tv, text);
+    }
+}
+static void scene_pop_saved(Canvas* c) {
+    popup_like(c, &I_DolphinSaved_92x58, 36, 5, "Saved", 15, 19, AlignLeft, AlignBottom, NULL, 0, 0, AlignLeft, AlignTop);
+}
+static void scene_pop_deleted(Canvas* c) {
+    popup_like(c, &I_DolphinMafia_119x62, 0, 2, "Deleted", 80, 19, AlignLeft, AlignBottom, NULL, 0, 0, AlignLeft, AlignTop);
+}
+static void scene_pop_success(Canvas* c) {
+    popup_like(c, &I_DolphinSuccess_91x55, 0, 9, "Success!", 75, 10, AlignLeft, AlignTop, NULL, 0, 0, AlignLeft, AlignTop);
+}
+static void scene_pop_reading(Canvas* c) {
+    popup_like(c, &I_DolphinWait_59x54, 0, 10, "Reading", 95, 26, AlignCenter, AlignBottom, "Connect key\nwith pogo pins", 95, 30, AlignCenter, AlignTop);
+}
+static void scene_pop_error(Canvas* c) {
+    popup_like(c, &I_WarningDolphinFlip_45x42, 83, 22, "Application Error", 64, 3, AlignCenter, AlignTop, "Missing\nresources", 3, 26, AlignLeft, AlignTop);
+    elements_button_left(c, "Back");
+}
+static void scene_loading(Canvas* c) {
+    IconAnimation* a = icon_animation_alloc(&A_Loading_24);
+    canvas_draw_icon_animation(c, 52, 20, a);
+    a->frame = 3;
+    canvas_draw_icon_animation(c, 90, 20, a);
+}
+
+typedef enum { ArchiveTabFavorites, ArchiveTabA, ArchiveTabB, ArchiveTabC, ArchiveTabD, ArchiveTabE, ArchiveTabF, ArchiveTabTotal } ArchiveTabEnum;
+static const char* ArchiveTabNames[] = {"Favorites", "iButton", "NFC", "Sub-GHz", "RFID LF", "Infrared", "Browser"};
+typedef struct { uint8_t tab_idx; bool move_fav; } ArchiveBrowserViewModel;
+#include "out/archive_header.inc"
+static void scene_archive(Canvas* c) {
+    ArchiveBrowserViewModel m = {.tab_idx = 2};
+    archive_render_status_bar(c, &m);
+    const char* files[] = {"Office_Badge", "Hotel_Room_412", "Transit_Card", "Gym_Locker"};
+    for(int i = 0; i < 4; i++) {
+        canvas_set_color(c, ColorBlack);
+        if(i == 1) { canvas_draw_rbox(c, 0, 15 + i * 12, 122, 12, 2); canvas_set_color(c, ColorWhite); }
+        canvas_draw_icon(c, 2, 16 + i * 12, &I_Nfc_10px);
+        canvas_set_font(c, FontSecondary);
+        canvas_draw_str(c, 15, 24 + i * 12, files[i]);
+    }
+    canvas_set_color(c, ColorBlack);
+    elements_scrollbar_pos(c, 126, 15, 49, 1, 9);
+}

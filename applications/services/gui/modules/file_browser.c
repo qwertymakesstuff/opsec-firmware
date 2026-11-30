@@ -476,19 +476,11 @@ static void browser_long_load_cb(void* context) {
 }
 
 static void browser_draw_frame(Canvas* canvas, uint16_t idx, bool scrollbar) {
+    // OPSEC: shared rounded selection bar
     canvas_set_color(canvas, ColorBlack);
-    canvas_draw_box(
-        canvas, 0, Y_OFFSET + idx * FRAME_HEIGHT, (scrollbar ? 122 : 127), FRAME_HEIGHT);
-
+    canvas_draw_rbox(
+        canvas, 0, Y_OFFSET + idx * FRAME_HEIGHT, (scrollbar ? 122 : 127), FRAME_HEIGHT, 2);
     canvas_set_color(canvas, ColorWhite);
-    canvas_draw_dot(canvas, 0, Y_OFFSET + idx * FRAME_HEIGHT);
-    canvas_draw_dot(canvas, 1, Y_OFFSET + idx * FRAME_HEIGHT);
-    canvas_draw_dot(canvas, 0, (Y_OFFSET + idx * FRAME_HEIGHT) + 1);
-
-    canvas_draw_dot(canvas, 0, (Y_OFFSET + idx * FRAME_HEIGHT) + (FRAME_HEIGHT - 1));
-    canvas_draw_dot(canvas, scrollbar ? 121 : 126, Y_OFFSET + idx * FRAME_HEIGHT);
-    canvas_draw_dot(
-        canvas, scrollbar ? 121 : 126, (Y_OFFSET + idx * FRAME_HEIGHT) + (FRAME_HEIGHT - 1));
 }
 
 static void browser_draw_loading(Canvas* canvas, FileBrowserModel* model) {
