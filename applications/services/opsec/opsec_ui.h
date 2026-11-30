@@ -19,6 +19,18 @@
  *  - OpsecUiFontMicro  chips, counters, metadata
  *  - OpsecUiFontClock  clock and large numeric readouts
  *
+ * Design tokens. The panel is a 1-bit LCD with a fixed backlight, so the
+ * OPSEC palette is expressed as pixel treatments, never as colours:
+ *
+ *  | Token              | Intent                | On the panel                       |
+ *  |--------------------|-----------------------|------------------------------------|
+ *  | Background         | near-black            | unlit pixels (dark mode inverts)   |
+ *  | Surface            | dark charcoal         | sparse 1/8 dither, no text on it   |
+ *  | Text primary       | off-white             | lit pixels, FontPrimary/Secondary  |
+ *  | Text secondary     | subdued gray          | OpsecUiFontMicro, dotted rules     |
+ *  | Accent             | muted tactical green  | solid inverted fill + green LED    |
+ *  | Warning            | restrained amber/red  | solid chip with "!" + amber/red LED|
+ *
  * All helpers draw with ColorBlack ("lit" pixels) and restore the canvas
  * color to ColorBlack before returning.
  */
@@ -60,6 +72,7 @@ typedef enum {
     OpsecUiChipOutline, /**< idle / informational */
     OpsecUiChipSolid, /**< active / attention */
     OpsecUiChipMuted, /**< dotted outline: unavailable / disabled */
+    OpsecUiChipWarning, /**< solid with "!" marker: warning / error */
 } OpsecUiChipStyle;
 
 /** Draw a screen header: title on the left, optional meta on the right
@@ -136,6 +149,21 @@ void opsec_ui_draw_scrollbar(
     size_t height,
     size_t pos,
     size_t total);
+
+/** Fill an area with the Surface tone (sparse dither). Use behind icons and
+ * empty structure only; never place text directly on a surface.
+ */
+void opsec_ui_draw_surface(Canvas* canvas, int32_t x, int32_t y, size_t width, size_t height);
+
+/** Width of the battery glyph */
+#define OPSEC_UI_BATTERY_WIDTH 13
+
+/** Draw a 13x7 battery glyph
+ *
+ * @param      percent   0..100
+ * @param      charging  draws a charge marker in place of the fill gap
+ */
+void opsec_ui_draw_battery(Canvas* canvas, int32_t x, int32_t y, uint8_t percent, bool charging);
 
 /** Draw the OPSEC mark (11x11) */
 void opsec_ui_draw_mark(Canvas* canvas, int32_t x, int32_t y);

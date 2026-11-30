@@ -86,6 +86,42 @@ static const NotificationSequence opsec_sequence_confirm = {
     NULL,
 };
 
+#define OPSEC_LED_RED(level) {.type = NotificationMessageTypeLedRed, .data.led.value = (level)}
+
+static const NotificationMessage opsec_led_red_dim = OPSEC_LED_RED(0x40);
+static const NotificationMessage opsec_led_red_off = OPSEC_LED_RED(0x00);
+static const NotificationMessage opsec_led_amber_green = OPSEC_LED(0x14);
+
+static const NotificationSequence opsec_sequence_warning = {
+    &opsec_led_red_dim,
+    &opsec_led_amber_green,
+    &opsec_delay_90,
+    &opsec_led_red_off,
+    &opsec_led_off,
+    &opsec_delay_90,
+    &opsec_led_red_dim,
+    &opsec_led_amber_green,
+    &opsec_delay_90,
+    &opsec_led_red_off,
+    &opsec_led_off,
+    NULL,
+};
+
+static const NotificationSequence opsec_sequence_error = {
+    &opsec_led_red_dim,
+    &opsec_delay_60,
+    &opsec_led_red_off,
+    &opsec_delay_60,
+    &opsec_led_red_dim,
+    &opsec_delay_60,
+    &opsec_led_red_off,
+    &opsec_delay_60,
+    &opsec_led_red_dim,
+    &opsec_delay_60,
+    &opsec_led_red_off,
+    NULL,
+};
+
 static const NotificationSequence opsec_sequence_activity = {
     &opsec_led_low,
     &opsec_delay_20,
@@ -152,6 +188,12 @@ void opsec_cue(Opsec* opsec, OpsecCue cue) {
         break;
     case OpsecCueActivity:
         sequence = &opsec_sequence_activity;
+        break;
+    case OpsecCueWarning:
+        sequence = &opsec_sequence_warning;
+        break;
+    case OpsecCueError:
+        sequence = &opsec_sequence_error;
         break;
     }
 

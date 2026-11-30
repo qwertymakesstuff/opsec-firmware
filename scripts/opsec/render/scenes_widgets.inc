@@ -112,3 +112,29 @@ static void splash_at(Canvas* c) {
     OpsecSplash s = {.start = 0};
     opsec_splash_draw_callback(c, &s);
 }
+
+#define DOOR_OFFSET_START (-55)
+#define DOOR_OFFSET_END   (0)
+typedef enum {
+    DesktopViewLockedStateUnlocked,
+    DesktopViewLockedStateLocked,
+    DesktopViewLockedStateDoorsClosing,
+    DesktopViewLockedStateLockedHintShown,
+    DesktopViewLockedStateUnlockedHintShown
+} DesktopViewLockedState;
+typedef struct {
+    bool pin_locked;
+    int8_t door_offset;
+    DesktopViewLockedState view_state;
+} DesktopViewLockedModel;
+#include "out/locked_draw.inc"
+static void locked_state(Canvas* c, DesktopViewLockedState st, int8_t offset) {
+    OpsecHomeModel h = home_model();
+    h.locked = true;
+    desktop_view_opsec_home_draw(c, &h);
+    preview_status_bar(c);
+    DesktopViewLockedModel m = {.door_offset = offset, .view_state = st};
+    desktop_view_locked_draw(c, &m);
+}
+static void scene_lock_shutter(Canvas* c) { locked_state(c, DesktopViewLockedStateDoorsClosing, -25); }
+static void scene_lock_hint(Canvas* c) { locked_state(c, DesktopViewLockedStateLockedHintShown, 0); }

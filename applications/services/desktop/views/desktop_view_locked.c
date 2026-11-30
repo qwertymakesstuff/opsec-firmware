@@ -9,6 +9,8 @@
 #include "../desktop_i.h"
 #include "desktop_view_locked.h"
 
+#include <opsec/opsec_ui.h>
+
 #define DOOR_MOVING_INTERVAL_MS  (1000 / 16)
 #define LOCKED_HINT_TIMEOUT_MS   (1000)
 #define UNLOCKED_HINT_TIMEOUT_MS (2000)
@@ -61,13 +63,40 @@ static void locked_view_timer_callback(void* context) {
     locked_view->callback(DesktopLockedEventUpdate, locked_view->context);
 }
 
+/* OPSEC shutter: two charcoal panels slide in from the sides, each with a
+ * solid leading edge. Timing is unchanged: door_offset runs from
+ * DOOR_OFFSET_START to DOOR_OFFSET_END. */
 static void desktop_view_locked_doors_draw(Canvas* canvas, DesktopViewLockedModel* model) {
-    int32_t offset = model->door_offset;
-    int32_t door_left_x = DOOR_L_FINAL_POS + offset;
-    int32_t door_right_x = DOOR_R_FINAL_POS - offset;
-    size_t height = icon_get_height(&I_DoorLeft_70x55);
-    canvas_draw_icon(canvas, door_left_x, canvas_height(canvas) - height, &I_DoorLeft_70x55);
-    canvas_draw_icon(canvas, door_right_x, canvas_height(canvas) - height, &I_DoorRight_70x55);
+    const int32_t travel = DOOR_OFFSET_END - DOOR_OFFSET_START;
+    const int32_t progress = model->door_offset - DOOR_OFFSET_START; // 0..travel
+    const int32_t top = STATUS_BAR_Y_SHIFT - 1;
+    const int32_t height = canvas_height(canvas) - top;
+    const int32_t panel = (64 * progress) / travel; // 0..64 per side
+
+    if(panel <= 0) return;
+
+    canvas_set_color(canvas, ColorWhite);
+    canvas_draw_box(canvas, 0, top, panel, height);
+    canvas_draw_box(canvas, 128 - panel, top, panel, height);
+    canvas_set_color(canvas, ColorBlack);
+    opsec_ui_draw_surface(canvas, 0, top, panel, height);
+    opsec_ui_draw_surface(canvas, 128 - panel, top, panel, height);
+    canvas_draw_line(canvas, panel - 1, top, panel - 1, top + height - 1);
+    canvas_draw_line(canvas, 128 - panel, top, 128 - panel, top + height - 1);
+}
+
+/* Centered label on a cleared pad with a thin rounded frame */
+static void desktop_view_locked_draw_label(Canvas* canvas, const char* text) {
+    canvas_set_font(canvas, FontPrimary);
+    const int32_t w = canvas_string_width(canvas, text) + 14;
+    const int32_t h = 15;
+    const int32_t x = (128 - w) / 2;
+    const int32_t y = STATUS_BAR_Y_SHIFT + (64 - STATUS_BAR_Y_SHIFT - h) / 2;
+    canvas_set_color(canvas, ColorWhite);
+    canvas_draw_box(canvas, x - 1, y - 1, w + 2, h + 2);
+    canvas_set_color(canvas, ColorBlack);
+    canvas_draw_rframe(canvas, x, y, w, h, 2);
+    canvas_draw_str_aligned(canvas, 64, y + 11, AlignCenter, AlignBottom, text);
 }
 
 static bool desktop_view_locked_doors_move(DesktopViewLockedModel* model) {
@@ -119,20 +148,26 @@ static void desktop_view_locked_draw(Canvas* canvas, void* model) {
 
     if(view_state == DesktopViewLockedStateDoorsClosing) {
         desktop_view_locked_doors_draw(canvas, m);
-        canvas_set_font(canvas, FontPrimary);
-        elements_multiline_text_framed(canvas, 42, 30 + STATUS_BAR_Y_SHIFT, "Locked");
+        desktop_view_locked_draw_label(canvas, "Locked");
     } else if(view_state == DesktopViewLockedStateLockedHintShown) {
-        canvas_set_font(canvas, FontSecondary);
-        elements_bold_rounded_frame(canvas, 14, 2 + STATUS_BAR_Y_SHIFT, 99, 48);
-        elements_multiline_text(canvas, 65, 20 + STATUS_BAR_Y_SHIFT, "To unlock\npress:");
-        canvas_draw_icon(canvas, 65, 36 + STATUS_BAR_Y_SHIFT, &I_Pin_back_arrow_10x8);
-        canvas_draw_icon(canvas, 80, 36 + STATUS_BAR_Y_SHIFT, &I_Pin_back_arrow_10x8);
-        canvas_draw_icon(canvas, 95, 36 + STATUS_BAR_Y_SHIFT, &I_Pin_back_arrow_10x8);
-        canvas_draw_icon(canvas, 16, 7 + STATUS_BAR_Y_SHIFT, &I_WarningDolphin_45x42);
-        canvas_draw_dot(canvas, 17, 61);
-    } else if(view_state == DesktopViewLockedStateUnlockedHintShown) {
+        // Instruction card: three Back presses unlock
+        const int32_t x = 14, y = STATUS_BAR_Y_SHIFT + 4, w = 100, h = 42;
+        canvas_set_color(canvas, ColorWhite);
+        canvas_draw_box(canvas, x - 1, y - 1, w + 2, h + 2);
+        canvas_set_color(canvas, ColorBlack);
+        canvas_draw_rframe(canvas, x, y, w, h, 2);
         canvas_set_font(canvas, FontPrimary);
-        elements_multiline_text_framed(canvas, 42, 30 + STATUS_BAR_Y_SHIFT, "Unlocked");
+        canvas_draw_str_aligned(canvas, 64, y + 13, AlignCenter, AlignBottom, "Device locked");
+        opsec_ui_set_font(canvas, OpsecUiFontMicro);
+        canvas_draw_str_aligned(
+            canvas, 64, y + 23, AlignCenter, AlignBottom, "PRESS BACK 3 TIMES");
+        for(int32_t i = 0; i < 3; i++) {
+            const int32_t gx = 64 - 22 + i * 18;
+            canvas_draw_rframe(canvas, gx - 2, y + 27, 13, 11, 2);
+            opsec_ui_draw_glyph(canvas, gx + 2, y + 30, OpsecUiGlyphBack);
+        }
+    } else if(view_state == DesktopViewLockedStateUnlockedHintShown) {
+        desktop_view_locked_draw_label(canvas, "Unlocked");
     }
 }
 

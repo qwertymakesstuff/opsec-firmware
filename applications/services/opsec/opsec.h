@@ -36,12 +36,20 @@ typedef enum {
     OpsecHomeStyleCount,
 } OpsecHomeStyle;
 
+/** Home screen layout (OPSEC home style only) */
+typedef enum {
+    OpsecHomeLayoutDock, /**< Clock, status and D-pad launcher dock (default) */
+    OpsecHomeLayoutFocus, /**< Large centered clock, status line */
+    OpsecHomeLayoutCount,
+} OpsecHomeLayout;
+
 /** OPSEC user settings */
 typedef struct {
     bool dark_mode; /**< Light pixels on a dark field (display inversion) */
     OpsecHomeStyle home_style; /**< Home screen style */
     bool boot_splash; /**< Show the OPSEC splash on boot */
     bool led_cues; /**< Subtle RGB LED identity cues */
+    OpsecHomeLayout home_layout; /**< OPSEC home layout */
 } OpsecSettings;
 
 /** Events published on the OPSEC pubsub */
@@ -53,14 +61,17 @@ typedef struct {
     OpsecEventType type;
 } OpsecEvent;
 
-/** Feedback cues. All cues are short, dim and green, and are skipped when
- * LED cues are disabled in settings. */
+/** Feedback cues. Identity cues are short, dim and green; warning and error
+ * cues use restrained amber and red. All are skipped when LED cues are
+ * disabled in settings. */
 typedef enum {
     OpsecCueBoot, /**< Slow fade in/out, used once on boot */
     OpsecCueLock, /**< Single short dim pulse */
     OpsecCueUnlock, /**< Double short dim pulse */
     OpsecCueConfirm, /**< Single short pulse for a completed operation */
     OpsecCueActivity, /**< Very dim brief flicker for background activity */
+    OpsecCueWarning, /**< Amber double pulse: needs attention */
+    OpsecCueError, /**< Red short triple pulse: operation failed */
 } OpsecCue;
 
 /** Get a copy of the current settings

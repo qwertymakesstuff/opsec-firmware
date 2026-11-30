@@ -15,7 +15,8 @@ typedef struct {
     uint8_t home_style;
     uint8_t boot_splash;
     uint8_t led_cues;
-    uint8_t reserved[12];
+    uint8_t home_layout; // added in 0.2, was reserved (0 = Dock)
+    uint8_t reserved[11];
 } OpsecSettingsFile;
 
 static_assert(sizeof(OpsecSettingsFile) == 16, "OpsecSettingsFile layout changed");
@@ -26,6 +27,7 @@ void opsec_settings_default(OpsecSettings* settings) {
     settings->home_style = OpsecHomeStyleOpsec;
     settings->boot_splash = true;
     settings->led_cues = true;
+    settings->home_layout = OpsecHomeLayoutDock;
 }
 
 bool opsec_settings_load(OpsecSettings* settings) {
@@ -41,6 +43,8 @@ bool opsec_settings_load(OpsecSettings* settings) {
                                                                        OpsecHomeStyleOpsec;
         settings->boot_splash = !!file.boot_splash;
         settings->led_cues = !!file.led_cues;
+        settings->home_layout = file.home_layout < OpsecHomeLayoutCount ? file.home_layout :
+                                                                          OpsecHomeLayoutDock;
     } else {
         FURI_LOG_I(TAG, "No saved settings, using defaults");
     }
@@ -56,6 +60,7 @@ bool opsec_settings_save(const OpsecSettings* settings) {
         .home_style = settings->home_style,
         .boot_splash = settings->boot_splash,
         .led_cues = settings->led_cues,
+        .home_layout = settings->home_layout,
     };
 
     bool success = saved_struct_save(

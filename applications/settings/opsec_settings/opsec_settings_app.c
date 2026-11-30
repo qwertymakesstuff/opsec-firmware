@@ -18,6 +18,7 @@ typedef enum {
 
 static const char* const on_off_text[] = {"OFF", "ON"};
 static const char* const home_style_text[OpsecHomeStyleCount] = {"OPSEC", "Classic"};
+static const char* const home_layout_text[OpsecHomeLayoutCount] = {"Dock", "Focus"};
 
 static void opsec_settings_app_commit(OpsecSettingsApp* app) {
     opsec_set_settings(app->opsec, &app->settings);
@@ -36,6 +37,14 @@ static void opsec_settings_home_style_changed(VariableItem* item) {
     uint8_t index = variable_item_get_current_value_index(item);
     variable_item_set_current_value_text(item, home_style_text[index]);
     app->settings.home_style = index;
+    opsec_settings_app_commit(app);
+}
+
+static void opsec_settings_home_layout_changed(VariableItem* item) {
+    OpsecSettingsApp* app = variable_item_get_context(item);
+    uint8_t index = variable_item_get_current_value_index(item);
+    variable_item_set_current_value_text(item, home_layout_text[index]);
+    app->settings.home_layout = index;
     opsec_settings_app_commit(app);
 }
 
@@ -91,6 +100,11 @@ int32_t opsec_settings_app(void* p) {
         app->list, "Home Screen", OpsecHomeStyleCount, opsec_settings_home_style_changed, app);
     variable_item_set_current_value_index(item, app->settings.home_style);
     variable_item_set_current_value_text(item, home_style_text[app->settings.home_style]);
+
+    item = variable_item_list_add(
+        app->list, "Home Layout", OpsecHomeLayoutCount, opsec_settings_home_layout_changed, app);
+    variable_item_set_current_value_index(item, app->settings.home_layout);
+    variable_item_set_current_value_text(item, home_layout_text[app->settings.home_layout]);
 
     opsec_settings_add_toggle(
         app, "Boot Splash", app->settings.boot_splash, opsec_settings_boot_splash_changed);

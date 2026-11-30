@@ -8,6 +8,7 @@
 #include <storage/storage.h>
 
 #include <assets_icons.h>
+#include <applications.h>
 
 #include "scenes/desktop_scene.h"
 #include "scenes/desktop_scene_locked.h"
@@ -19,6 +20,7 @@ static void desktop_auto_lock_inhibit(Desktop*);
 static void desktop_start_auto_lock_timer(Desktop*);
 static void desktop_apply_settings(Desktop*);
 static void desktop_apply_home_style(Desktop*, OpsecHomeStyle);
+static void desktop_opsec_update_home(Desktop*);
 
 static void desktop_loader_callback(const void* message, void* context) {
     furi_assert(context);
@@ -159,6 +161,7 @@ static bool desktop_custom_event_callback(void* context, uint32_t event) {
         OpsecSettings opsec_settings;
         opsec_get_settings(desktop->opsec, &opsec_settings);
         desktop_apply_home_style(desktop, opsec_settings.home_style);
+        desktop_opsec_update_home(desktop);
 
     } else {
         return scene_manager_handle_custom_event(desktop->scene_manager, event);
@@ -247,6 +250,8 @@ static void desktop_apply_settings(Desktop* desktop) {
         desktop_auto_lock_arm(desktop);
     }
 
+    desktop_opsec_update_home(desktop);
+
     desktop->in_transition = false;
 }
 
@@ -300,6 +305,63 @@ static void desktop_apply_home_style(Desktop* desktop, OpsecHomeStyle style) {
     }
 
     desktop->in_transition = false;
+}
+
+/* Icon shown in the OPSEC home dock for a favourite. NULL selects the
+ * dock's built-in glyph for the default action. */
+static const Icon* desktop_opsec_shortcut_icon(const char* name_or_path) {
+    if(!name_or_path || !name_or_path[0]) return NULL;
+
+    const struct {
+        const FlipperInternalApplication* apps;
+        size_t count;
+    } lists[] = {
+        {FLIPPER_APPS, FLIPPER_APPS_COUNT},
+        {FLIPPER_SETTINGS_APPS, FLIPPER_SETTINGS_APPS_COUNT},
+        {FLIPPER_SYSTEM_APPS, FLIPPER_SYSTEM_APPS_COUNT},
+    };
+    for(size_t l = 0; l < COUNT_OF(lists); l++) {
+        for(size_t i = 0; i < lists[l].count; i++) {
+            const FlipperInternalApplication* app = &lists[l].apps[i];
+            if(app->icon && (strcmp(app->name, name_or_path) == 0 ||
+                             (app->appid && strcmp(app->appid, name_or_path) == 0))) {
+                return app->icon;
+            }
+        }
+    }
+    for(size_t i = 0; i < FLIPPER_EXTERNAL_APPS_COUNT; i++) {
+        const FlipperExternalApplication* app = &FLIPPER_EXTERNAL_APPS[i];
+        if(app->icon && (strcmp(app->name, name_or_path) == 0 ||
+                         (app->path && strcmp(app->path, name_or_path) == 0))) {
+            return app->icon;
+        }
+    }
+    if(strcmp(name_or_path, LOADER_APPLICATIONS_NAME) == 0) return &A_Plugins_14;
+
+    // Any other app (usually a .fap path): generic app tile
+    return &A_Plugins_14;
+}
+
+static void desktop_opsec_update_home(Desktop* desktop) {
+    const FavoriteApp* left;
+    const FavoriteApp* right;
+    if(desktop->settings.dummy_mode) {
+        left = &desktop->settings.dummy_apps[DummyAppLeft];
+        right = &desktop->settings.dummy_apps[DummyAppRight];
+    } else {
+        left = &desktop->settings.favorite_apps[FavoriteAppLeftShort];
+        right = &desktop->settings.favorite_apps[FavoriteAppRightShort];
+    }
+    desktop_view_opsec_home_set_dock(
+        desktop->opsec_home_view,
+        desktop_opsec_shortcut_icon(left->name_or_path),
+        desktop_opsec_shortcut_icon(right->name_or_path));
+
+    if(desktop->opsec) {
+        OpsecSettings opsec_settings;
+        opsec_get_settings(desktop->opsec, &opsec_settings);
+        desktop_view_opsec_home_set_layout(desktop->opsec_home_view, opsec_settings.home_layout);
+    }
 }
 
 static void desktop_opsec_callback(const void* message, void* context) {
@@ -481,6 +543,7 @@ void desktop_lock(Desktop* desktop) {
 
     desktop->locked = true;
 
+    desktop_view_opsec_home_set_locked(desktop->opsec_home_view, true);
     if(desktop->opsec) opsec_cue(desktop->opsec, OpsecCueLock);
 }
 
@@ -508,6 +571,7 @@ void desktop_unlock(Desktop* desktop) {
 
     desktop->locked = false;
 
+    desktop_view_opsec_home_set_locked(desktop->opsec_home_view, false);
     if(desktop->opsec) opsec_cue(desktop->opsec, OpsecCueUnlock);
 }
 
@@ -601,6 +665,7 @@ int32_t desktop_srv(void* p) {
     OpsecSettings opsec_settings;
     opsec_get_settings(desktop->opsec, &opsec_settings);
     desktop_apply_home_style(desktop, opsec_settings.home_style);
+    desktop_opsec_update_home(desktop);
 
     scene_manager_next_scene(desktop->scene_manager, DesktopSceneMain);
 

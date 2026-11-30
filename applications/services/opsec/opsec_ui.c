@@ -116,10 +116,19 @@ size_t
     return width;
 }
 
+#define OPSEC_UI_WARNING_MARK_W 3
+
 size_t opsec_ui_chip_width(Canvas* canvas, const char* label) {
     furi_check(canvas);
     opsec_ui_set_font(canvas, OpsecUiFontMicro);
     return canvas_string_width(canvas, label) + 5;
+}
+
+static size_t
+    opsec_ui_chip_width_styled(Canvas* canvas, const char* label, OpsecUiChipStyle style) {
+    size_t width = opsec_ui_chip_width(canvas, label);
+    if(style == OpsecUiChipWarning) width += OPSEC_UI_WARNING_MARK_W;
+    return width;
 }
 
 size_t opsec_ui_draw_chip(
@@ -131,10 +140,19 @@ size_t opsec_ui_draw_chip(
     furi_check(canvas);
     furi_check(label);
 
-    const size_t width = opsec_ui_chip_width(canvas, label);
+    const size_t width = opsec_ui_chip_width_styled(canvas, label, style);
+    int32_t text_x = x + 3;
     const size_t height = OPSEC_UI_CHIP_HEIGHT;
 
     switch(style) {
+    case OpsecUiChipWarning:
+        canvas_draw_rbox(canvas, x, y, width, height, 1);
+        canvas_set_color(canvas, ColorWhite);
+        // "!" marker: 1px bar and dot
+        canvas_draw_line(canvas, x + 2, y + 2, x + 2, y + 4);
+        canvas_draw_dot(canvas, x + 2, y + 6);
+        text_x += OPSEC_UI_WARNING_MARK_W;
+        break;
     case OpsecUiChipSolid:
         canvas_draw_rbox(canvas, x, y, width, height, 1);
         canvas_set_color(canvas, ColorWhite);
@@ -154,7 +172,7 @@ size_t opsec_ui_draw_chip(
         break;
     }
 
-    canvas_draw_str(canvas, x + 3, y + height - 2, label);
+    canvas_draw_str(canvas, text_x, y + height - 2, label);
     canvas_set_color(canvas, ColorBlack);
     return width;
 }
@@ -194,6 +212,38 @@ void opsec_ui_draw_scrollbar(
     size_t pos,
     size_t total) {
     elements_scrollbar_pos(canvas, x, y, height, pos, total);
+}
+
+void opsec_ui_draw_surface(Canvas* canvas, int32_t x, int32_t y, size_t width, size_t height) {
+    furi_check(canvas);
+    // 1/8 density: every other row and column, alternating phase per pair.
+    // Anchored to screen coordinates so adjacent surfaces tile seamlessly.
+    for(int32_t py = y; py < y + (int32_t)height; py++) {
+        if(py & 1) continue;
+        for(int32_t px = x; px < x + (int32_t)width; px++) {
+            if(px & 1) continue;
+            if(((px >> 1) + (py >> 1)) & 1) continue;
+            canvas_draw_dot(canvas, px, py);
+        }
+    }
+}
+
+void opsec_ui_draw_battery(Canvas* canvas, int32_t x, int32_t y, uint8_t percent, bool charging) {
+    furi_check(canvas);
+    if(percent > 100) percent = 100;
+    // Body 11x7 + 1x3 terminal
+    canvas_draw_rframe(canvas, x, y, 12, 7, 1);
+    canvas_draw_line(canvas, x + 12, y + 2, x + 12, y + 4);
+    const size_t fill = (8 * percent + 50) / 100;
+    if(fill) canvas_draw_box(canvas, x + 2, y + 2, fill, 3);
+    if(charging) {
+        // Small bolt cut out of the body
+        canvas_set_color(canvas, ColorXOR);
+        canvas_draw_line(canvas, x + 7, y + 1, x + 5, y + 3);
+        canvas_draw_line(canvas, x + 5, y + 3, x + 7, y + 3);
+        canvas_draw_line(canvas, x + 7, y + 3, x + 5, y + 5);
+        canvas_set_color(canvas, ColorBlack);
+    }
 }
 
 void opsec_ui_draw_mark(Canvas* canvas, int32_t x, int32_t y) {

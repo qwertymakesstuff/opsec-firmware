@@ -1,5 +1,5 @@
 entry,status,name,type,params
-Version,+,88.6,,
+Version,+,88.7,,
 Header,+,applications/drivers/subghz/cc1101_ext/cc1101_ext_interconnect.h,,
 Header,+,applications/services/bt/bt_service/bt.h,,
 Header,+,applications/services/bt/bt_service/bt_keys_storage.h,,
@@ -3038,6 +3038,7 @@ Function,+,opsec_get_settings,void,"Opsec*, OpsecSettings*"
 Function,+,opsec_get_version_string,const char*,
 Function,+,opsec_set_settings,void,"Opsec*, const OpsecSettings*"
 Function,+,opsec_ui_chip_width,size_t,"Canvas*, const char*"
+Function,+,opsec_ui_draw_battery,void,"Canvas*, int32_t, int32_t, uint8_t, _Bool"
 Function,+,opsec_ui_draw_chip,size_t,"Canvas*, int32_t, int32_t, const char*, OpsecUiChipStyle"
 Function,+,opsec_ui_draw_glyph,void,"Canvas*, int32_t, int32_t, OpsecUiGlyph"
 Function,+,opsec_ui_draw_header,void,"Canvas*, const char*, const char*"
@@ -3048,6 +3049,7 @@ Function,+,opsec_ui_draw_meter,void,"Canvas*, int32_t, int32_t, size_t, uint32_t
 Function,+,opsec_ui_draw_rule,void,"Canvas*, int32_t, int32_t, size_t, _Bool"
 Function,+,opsec_ui_draw_scrollbar,void,"Canvas*, int32_t, int32_t, size_t, size_t, size_t"
 Function,+,opsec_ui_draw_selection,void,"Canvas*, int32_t, int32_t, size_t, size_t"
+Function,+,opsec_ui_draw_surface,void,"Canvas*, int32_t, int32_t, size_t, size_t"
 Function,+,opsec_ui_hint_width,size_t,"Canvas*, const char*"
 Function,+,opsec_ui_set_font,void,"Canvas*, OpsecUiFont"
 Function,+,path_append,void,"FuriString*, const char*"

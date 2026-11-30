@@ -13,6 +13,11 @@ mkdir -p "$OUT"
 sed -n '/^\/\* OPSEC lock menu/,/^View\* desktop_lock_menu_get_view/p' \
   "$ROOT/applications/services/desktop/views/desktop_view_lock_menu.c" | sed '$d' \
   > "$OUT/lock_menu_draw.inc"
+LOCKED_C="$ROOT/applications/services/desktop/views/desktop_view_locked.c"
+{
+  sed -n '/^\/\* OPSEC shutter/,/^static bool desktop_view_locked_doors_move/p' "$LOCKED_C" | sed '$d'
+  sed -n '/^static void desktop_view_locked_draw(Canvas/,/^View\* desktop_view_locked_get_view/p' "$LOCKED_C" | sed '$d'
+} > "$OUT/locked_draw.inc"
 
 SRCS=(
   "$HERE/host_stubs.c"
