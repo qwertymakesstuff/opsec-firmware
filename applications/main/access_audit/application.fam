@@ -1,0 +1,12 @@
+App(
+    appid="access_audit",
+    name="Access Audit",
+    apptype=FlipperAppType.MENUEXTERNAL,
+    entry_point="access_audit_app",
+    stack_size=4 * 1024,
+    requires=["gui", "storage"],
+    icon="A_AccessAudit_14",
+    order=5,
+    fap_category="RFID",
+    fap_icon="icon.png",
+)

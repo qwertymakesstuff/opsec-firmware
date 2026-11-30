@@ -2,6 +2,7 @@
 #include "scenes_fonts.inc"
 #include "scenes_home.inc"
 #include "scenes_widgets.inc"
+#include "scenes_audit.inc"
 
 static void scene_components(Canvas* canvas) {
     opsec_ui_draw_header(canvas, "Components", "03/11");
@@ -51,6 +52,11 @@ static const struct {
     {"archive", 0, scene_archive},
     {"statusbar", 0, scene_statusbar},
     {"device_info", 0, scene_device_info},
+    {"audit_scan_hf", 0, scene_audit_scan_hf},
+    {"audit_scan_lf", 0, scene_audit_scan_lf},
+    {"audit_classic", 0, scene_audit_classic},
+    {"audit_em", 0, scene_audit_em},
+    {"audit_desfire", 0, scene_audit_desfire},
     {"splash_1", 180, splash_at},
     {"splash_2", 560, splash_at},
     {"splash_3", 1400, splash_at},

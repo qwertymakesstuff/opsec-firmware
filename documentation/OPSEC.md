@@ -151,6 +151,51 @@ firmware.
 - Display inversion is transparent to applications, including direct-draw
   apps.
 
+## ACCESS AUDIT (flagship application)
+
+ACCESS AUDIT (`applications/main/access_audit/`) is an OPSEC application for
+assessing RFID/NFC access-control credentials and producing clear technical
+security reports.
+
+![ACCESS AUDIT screens](opsec/access_audit.png) It is a first-class main-menu app and a worked example of
+building on OPSEC's identity and on the firmware's own drivers.
+
+**What it does**
+
+- **Automatic scan.** The radio drives one field at a time, so the worker
+  alternates a 13.56 MHz NFC phase and a 125 kHz LF phase until a credential
+  is captured. HF uses `NfcScanner` for detection and then polls the card's
+  base protocol to activation; LF uses `lfrfid_worker` auto read. No
+  key-recovery or brute force is performed.
+- **Honest classification.** A conservative table maps the detected protocol
+  to a technology, a protocol family, and an authentication model
+  (identifier, static data, cryptographic, challenge-response, or *unknown*).
+  Unknown is reported rather than guessed, and a readable UID is never
+  treated as proof of a working clone.
+- **Credential analysis.** Technology, protocol, identifier, activation
+  metadata (ATQA/SAK for NFC-A, decoded data for LF), the authentication
+  model and its consequences, reproducibility, and limitations.
+- **Report.** A full plain-text technical report (scan result, technology,
+  protocol, authentication findings, reproducibility, limitations and
+  tailored recommendations) can be saved to
+  `/ext/apps_data/access_audit/`.
+- **Save & emulate.** When the capture is reproducible, the credential is
+  saved in the standard `.nfc` / `.rfid` format and emulation is handed off
+  to the stock NFC / 125 kHz RFID apps, which perform the real emulation.
+  NFC captures are base-protocol (UID/activation) level, which the UI states
+  plainly.
+
+**Reuse.** Classification and the two custom views
+(`helpers/`, `views/`) are the only new logic; all radio work, protocol
+decoding, file formats and emulation reuse the firmware's existing drivers
+and apps through the public API (88.7). The app adds no firmware symbols and
+no new third-party dependencies.
+
+**Scope and safety.** The tool performs only passive, non-destructive reads
+for authorized assessment of credentials the operator owns or is permitted
+to test. It recovers no keys, bypasses no hardware safety, and makes no
+claim it cannot support from the data actually read.
+
 ## Building
 
 ```bash

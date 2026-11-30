@@ -1,7 +1,7 @@
 #include "../../../applications/services/gui/modules/menu.c"
 
 static const struct { const char* label; const Icon* icon; } launcher_items[] = {
-    {"Sub-GHz", &A_Sub1ghz_14}, {"NFC", &A_NFC_14}, {"125 kHz RFID", &A_125khz_14},
+    {"Access Audit", &A_AccessAudit_14}, {"Sub-GHz", &A_Sub1ghz_14}, {"NFC", &A_NFC_14}, {"125 kHz RFID", &A_125khz_14},
     {"iButton", &A_iButton_14}, {"Infrared", &A_Infrared_14}, {"GPIO", &A_GPIO_14},
     {"Bad USB", &A_BadUsb_14}, {"U2F", &A_U2F_14}, {"Apps", &A_Plugins_14},
     {"Settings", &A_Settings_14},

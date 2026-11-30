@@ -43,5 +43,5 @@ for f in "$ROOT"/lib/u8g2/*.c; do SRCS+=("$f"); done
 gcc -std=gnu17 -O1 -g -w -DHOST_RENDER -DFURI_NDEBUG \
   -I"$HERE/stubs" -I"$ROOT/applications/services" -I"$ROOT/applications/services/gui" \
   -I"$ROOT/lib/u8g2" -I"$ROOT/lib/mlib" -I"$ROOT/lib/toolbox" -I"$ROOT/lib" -I"$ROOT" \
-  -I"$ASSETS" "${SRCS[@]}" -o "$OUT/render" -lm -Wl,--warn-unresolved-symbols
+  -I"$ROOT/lib/nfc" -I"$ROOT/lib/lfrfid" -I"$ROOT/lib/flipper_format" -I"$ROOT/lib/flipper_application" -I"$ASSETS" "${SRCS[@]}" -o "$OUT/render" -lm -Wl,--warn-unresolved-symbols
 echo "$OUT/render"

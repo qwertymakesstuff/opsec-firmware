@@ -1,0 +1,6 @@
+ADD_SCENE(access_audit, scan, Scan)
+ADD_SCENE(access_audit, summary, Summary)
+ADD_SCENE(access_audit, menu, Menu)
+ADD_SCENE(access_audit, report, Report)
+ADD_SCENE(access_audit, emulate, Emulate)
+ADD_SCENE(access_audit, saved, Saved)
