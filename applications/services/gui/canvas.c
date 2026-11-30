@@ -68,9 +68,10 @@ void canvas_reset(Canvas* canvas) {
 }
 
 static void canvas_invert_buffer(Canvas* canvas) {
-    uint32_t* buffer = (uint32_t*)canvas_get_buffer(canvas);
-    const size_t words = canvas_get_buffer_size(canvas) / sizeof(uint32_t);
-    for(size_t i = 0; i < words; i++) {
+    // Byte access: the u8g2 buffer has no alignment guarantee
+    uint8_t* buffer = canvas_get_buffer(canvas);
+    const size_t size = canvas_get_buffer_size(canvas);
+    for(size_t i = 0; i < size; i++) {
         buffer[i] = ~buffer[i];
     }
 }
