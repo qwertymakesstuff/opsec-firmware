@@ -1,0 +1,9 @@
+App(
+    appid="opsec_settings",
+    name="OPSEC",
+    apptype=FlipperAppType.SETTINGS,
+    entry_point="opsec_settings_app",
+    requires=["opsec", "gui"],
+    stack_size=1 * 1024,
+    order=5,
+)

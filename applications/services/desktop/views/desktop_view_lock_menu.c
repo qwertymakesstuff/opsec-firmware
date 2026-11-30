@@ -5,6 +5,8 @@
 #include "../desktop_i.h"
 #include "desktop_view_lock_menu.h"
 
+extern const uint8_t u8g2_font_4x6_tr[];
+
 typedef enum {
     DesktopLockMenuIndexLock,
     DesktopLockMenuIndexStealth,
@@ -45,38 +47,50 @@ void desktop_lock_menu_set_idx(DesktopLockMenuView* lock_menu, uint8_t idx) {
         lock_menu->view, DesktopLockMenuViewModel * model, { model->idx = idx; }, true);
 }
 
+/* OPSEC lock menu: plain list under the status bar, inverted selection */
+#define LOCK_MENU_ROW_HEIGHT 16
+#define LOCK_MENU_X          6
+#define LOCK_MENU_WIDTH      116
+
 void desktop_lock_menu_draw_callback(Canvas* canvas, void* model) {
     DesktopLockMenuViewModel* m = model;
 
     canvas_set_color(canvas, ColorBlack);
-    canvas_draw_icon(canvas, -57, 0 + STATUS_BAR_Y_SHIFT, &I_DoorLeft_70x55);
-    canvas_draw_icon(canvas, 116, 0 + STATUS_BAR_Y_SHIFT, &I_DoorRight_70x55);
-    canvas_set_font(canvas, FontSecondary);
+    // Dotted rule under the status bar, as on the home screen
+    for(int32_t x = 0; x < 128; x += 2) {
+        canvas_draw_dot(canvas, x, 11);
+    }
 
     for(size_t i = 0; i < DesktopLockMenuIndexTotalCount; ++i) {
         const char* str = NULL;
+        const char* hint = NULL;
 
         if(i == DesktopLockMenuIndexLock) {
             str = "Lock";
         } else if(i == DesktopLockMenuIndexStealth) {
-            if(m->stealth_mode) {
-                str = "Unmute";
-            } else {
-                str = "Mute";
-            }
+            str = m->stealth_mode ? "Unmute" : "Mute";
+            hint = m->stealth_mode ? "MUTED" : NULL;
         } else if(i == DesktopLockMenuIndexDummy) { //-V547
-            if(m->dummy_mode) {
-                str = "Default Mode";
-            } else {
-                str = "Dummy Mode";
-            }
+            str = m->dummy_mode ? "Default Mode" : "Dummy Mode";
+            hint = m->dummy_mode ? "DUMMY" : NULL;
         }
 
-        if(str) //-V547
-            canvas_draw_str_aligned(
-                canvas, 64, 9 + (i * 17) + STATUS_BAR_Y_SHIFT, AlignCenter, AlignCenter, str);
+        const int32_t y = STATUS_BAR_Y_SHIFT + 1 + i * LOCK_MENU_ROW_HEIGHT;
+        if(m->idx == i) {
+            canvas_draw_rbox(canvas, LOCK_MENU_X, y, LOCK_MENU_WIDTH, LOCK_MENU_ROW_HEIGHT - 1, 2);
+            canvas_set_color(canvas, ColorWhite);
+        }
 
-        if(m->idx == i) elements_frame(canvas, 15, 1 + (i * 17) + STATUS_BAR_Y_SHIFT, 98, 15);
+        if(str) { //-V547
+            canvas_set_font(canvas, m->idx == i ? FontPrimary : FontSecondary);
+            canvas_draw_str(canvas, LOCK_MENU_X + 6, y + 11, str);
+        }
+        if(hint) {
+            canvas_set_custom_u8g2_font(canvas, u8g2_font_4x6_tr);
+            canvas_draw_str_aligned(
+                canvas, LOCK_MENU_X + LOCK_MENU_WIDTH - 5, y + 10, AlignRight, AlignBottom, hint);
+        }
+        canvas_set_color(canvas, ColorBlack);
     }
 }
 

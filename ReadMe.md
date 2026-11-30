@@ -1,12 +1,18 @@
-<picture>
-    <source media="(prefers-color-scheme: dark)" srcset="/.github/assets/dark_theme_banner.png">
-    <source media="(prefers-color-scheme: light)" srcset="/.github/assets/light_theme_banner.png">
-    <img
-        alt="A pixel art of a Dophin with text: Flipper Zero Official Repo"
-        src="/.github/assets/light_theme_banner.png">
-</picture>
+# OPSEC
 
-# Flipper Zero Firmware
+**OPSEC** is a minimal, security-focused custom firmware for Flipper Zero, built on the official firmware. It keeps the official firmware's hardware support, applications and app API, and replaces the look and feel: dark mode by default, an OPSEC home screen, a redesigned launcher and status bar, consistent iconography and quiet LED identity cues.
+
+![OPSEC screens](documentation/opsec/screens.png)
+
+- Design, architecture and the OPSEC app API: [documentation/OPSEC.md](documentation/OPSEC.md)
+- Build: `./fbt COMPACT=1 DEBUG=0 updater_package`, then install `dist/f7-C/flipper-z-f7-update-opsec.tgz` with qFlipper or the mobile app
+- Settings > OPSEC: dark mode, home screen (OPSEC / Classic dolphin), boot splash, LED cues
+
+---
+
+The upstream README follows.
+
+## Flipper Zero Firmware (upstream)
 
 - [Flipper Zero Official Website](https://flipper.net) - A simple way to explain to your friends what Flipper Zero can do.
 - [Flipper Zero Firmware Update](https://flipper.net/pages/downloads) - Improvements for your dolphin: latest firmware releases, upgrade tools for PC and mobile devices.

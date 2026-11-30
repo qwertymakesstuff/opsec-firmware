@@ -43,8 +43,39 @@ def themed(pgm, theme):
     return img
 
 
+DOC_SCENES = [
+    ("splash_3", "Boot splash"),
+    ("home", "Home"),
+    ("launcher_top", "Launcher"),
+    ("lock_menu", "Lock menu"),
+    ("varlist", "Settings list"),
+    ("submenu", "Submenu"),
+    ("home_alert", "Home: radio on, no SD, PIN off"),
+    ("dialog", "Dialog"),
+]
+
+
+def doc_sheet(path):
+    """Curated sheet for documentation/OPSEC.md"""
+    w, h, pad, label = 128 * SCALE, 64 * SCALE, 24, 22
+    cols = 2
+    rows = (len(DOC_SCENES) + 1) // 2
+    sheet = Image.new(
+        "RGB", (cols * (w + pad) + pad, rows * (h + pad + label) + pad), (24, 24, 24)
+    )
+    d = ImageDraw.Draw(sheet)
+    for i, (name, title) in enumerate(DOC_SCENES):
+        x = pad + (i % cols) * (w + pad)
+        y = pad + (i // cols) * (h + pad + label)
+        d.text((x, y), title, fill=(190, 190, 190))
+        sheet.paste(themed(os.path.join(OUT, f"{name}.pgm"), "dark"), (x, y + label))
+    sheet.save(path, optimize=True)
+    print(path)
+
+
 def main():
-    flt = sys.argv[1] if len(sys.argv) > 1 else ""
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    flt = args[0] if args else ""
     subprocess.run(
         [os.path.join(OUT, "render")] + ([flt] if flt else []),
         check=True,
@@ -81,6 +112,12 @@ def main():
                 sheet.paste(img, (x, y + 14))
             sheet.save(os.path.join(OUT, f"sheet_{theme}.png"))
     print(f"{len(frames)} frames -> {OUT}")
+    if "--doc" in sys.argv:
+        doc_sheet(
+            os.path.join(
+                HERE, "..", "..", "..", "documentation", "opsec", "screens.png"
+            )
+        )
 
 
 if __name__ == "__main__":

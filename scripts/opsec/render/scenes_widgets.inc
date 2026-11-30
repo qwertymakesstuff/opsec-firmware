@@ -69,3 +69,46 @@ static void scene_buttons(Canvas* c) {
     elements_progress_bar_with_text(c, 2, 28, 124, 0.42f, "42%");
     elements_button_center(c, "Stop");
 }
+
+#include <gui/icon_i.h>
+#include <gui/icon_animation_i.h>
+
+/* Row 1-2: frame 1 of every icon. Row 3-4: frame 2 (motion) */
+static void scene_iconset(Canvas* c) {
+    const Icon* icons[] = {&A_Sub1ghz_14, &A_125khz_14, &A_NFC_14, &A_Infrared_14,
+                           &A_GPIO_14, &A_iButton_14, &A_BadUsb_14, &A_U2F_14,
+                           &A_Plugins_14, &A_Settings_14, &A_FileManager_14, &A_Debug_14};
+    for(size_t pass = 0; pass < 2; pass++) {
+        for(size_t i = 0; i < COUNT_OF(icons); i++) {
+            IconAnimation* a = icon_animation_alloc(icons[i]);
+            a->frame = (pass && icons[i]->frame_count > 1) ? 1 : 0;
+            canvas_draw_icon_animation(c, 4 + (i % 6) * 21, 1 + (i / 6) * 16 + pass * 33, a);
+        }
+    }
+}
+
+#define STATUS_BAR_Y_SHIFT 13
+typedef enum {
+    DesktopLockMenuIndexLock,
+    DesktopLockMenuIndexStealth,
+    DesktopLockMenuIndexDummy,
+    DesktopLockMenuIndexTotalCount
+} DesktopLockMenuIndex;
+typedef struct {
+    uint8_t idx;
+    bool dummy_mode;
+    bool stealth_mode;
+} DesktopLockMenuViewModel;
+extern const uint8_t u8g2_font_4x6_tr[];
+#include "out/lock_menu_draw.inc"
+static void scene_lock_menu(Canvas* c) {
+    DesktopLockMenuViewModel m = {.idx = 0, .stealth_mode = true};
+    desktop_lock_menu_draw_callback(c, &m);
+    preview_status_bar(c);
+}
+
+#include "../../../applications/services/opsec/opsec_splash.c"
+static void splash_at(Canvas* c) {
+    OpsecSplash s = {.start = 0};
+    opsec_splash_draw_callback(c, &s);
+}

@@ -36,6 +36,11 @@ static const struct {
     {"varlist", 0, scene_varlist},
     {"dialog", 0, scene_dialog},
     {"buttons", 0, scene_buttons},
+    {"iconset", 0, scene_iconset},
+    {"lock_menu", 0, scene_lock_menu},
+    {"splash_1", 180, splash_at},
+    {"splash_2", 560, splash_at},
+    {"splash_3", 1400, splash_at},
     {"fonts_small", 0, scene_fonts_small},
     {"fonts_clock", 0, scene_fonts_clock},
 };

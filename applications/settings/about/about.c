@@ -12,7 +12,26 @@
 #include <furi_hal_bt.h>
 #include <furi_hal_info.h>
 
+#include <opsec/opsec.h>
+#include <opsec/opsec_version.h>
+
 typedef DialogMessageButton (*AboutDialogScreen)(DialogsApp* dialogs, DialogMessage* message);
+
+static DialogMessageButton about_screen_opsec(DialogsApp* dialogs, DialogMessage* message) {
+    DialogMessageButton result;
+
+    dialog_message_set_icon(message, &I_OpsecWordmark_67x11, 30, 8);
+    dialog_message_set_text(
+        message,
+        "Firmware v" OPSEC_VERSION "\nbased on " OPSEC_BASE,
+        64,
+        25,
+        AlignCenter,
+        AlignTop);
+    result = dialog_message_show(dialogs, message);
+
+    return result;
+}
 
 static DialogMessageButton about_screen_product(DialogsApp* dialogs, DialogMessage* message) {
     DialogMessageButton result;
@@ -188,7 +207,7 @@ static DialogMessageButton about_screen_fw_version(DialogsApp* dialogs, DialogMe
             version_get_gitbranch(ver));
     }
 
-    dialog_message_set_header(message, "FW Version Info:", 0, 0, AlignLeft, AlignTop);
+    dialog_message_set_header(message, opsec_get_version_string(), 0, 0, AlignLeft, AlignTop);
     dialog_message_set_text(message, furi_string_get_cstr(buffer), 0, 13, AlignLeft, AlignTop);
     result = dialog_message_show(dialogs, message);
     furi_string_free(buffer);
@@ -197,6 +216,7 @@ static DialogMessageButton about_screen_fw_version(DialogsApp* dialogs, DialogMe
 }
 
 const AboutDialogScreen about_screens[] = {
+    about_screen_opsec,
     about_screen_product,
     about_screen_compliance,
     about_screen_address,

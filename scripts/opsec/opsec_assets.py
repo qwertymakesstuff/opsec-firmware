@@ -235,8 +235,23 @@ def main():
     except ImportError:
         pass
 
+    # Animated icon folders are regenerated from scratch so stale frames
+    # from a previous design never leak into an animation.
+    folders = {
+        os.path.dirname(p) for p, _ in generated if os.path.basename(p) == "frame_rate"
+    }
+    for folder in folders:
+        if os.path.isdir(folder):
+            for f in os.listdir(folder):
+                if f.startswith("frame_"):
+                    os.remove(os.path.join(folder, f))
+
     for path, rows in generated:
-        save(rows, path)
+        if isinstance(rows, str):
+            with open(path, "w") as f:
+                f.write(rows)
+        else:
+            save(rows, path)
         print(os.path.relpath(path, ROOT))
     return 0
 

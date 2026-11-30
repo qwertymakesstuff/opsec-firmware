@@ -8,6 +8,12 @@ ASSETS="${ASSETS:-$ROOT/build/f7-firmware-C/assets/compiled}"
 OUT="$HERE/out"
 mkdir -p "$OUT"
 
+# Extract self-contained draw functions from files whose headers pull in
+# whole services (kept in sync automatically on every build)
+sed -n '/^\/\* OPSEC lock menu/,/^View\* desktop_lock_menu_get_view/p' \
+  "$ROOT/applications/services/desktop/views/desktop_view_lock_menu.c" | sed '$d' \
+  > "$OUT/lock_menu_draw.inc"
+
 SRCS=(
   "$HERE/host_stubs.c"
   "$HERE/render.c"
