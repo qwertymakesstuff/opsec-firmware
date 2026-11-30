@@ -65,6 +65,24 @@ static bool gui_redraw_fs(Gui* gui) {
     }
 }
 
+/* OPSEC status bar: no decorative strip or frames. Icons sit on cleared
+ * pads and each icon group is underlined with a dotted rule at row
+ * GUI_STATUS_BAR_RULE_Y, which aligns with the OPSEC home screen rule. */
+#define GUI_STATUS_BAR_RULE_Y 11
+
+static void gui_redraw_status_bar_rule(Gui* gui, int32_t x_start, int32_t x_end) {
+    canvas_frame_set(
+        gui->canvas, GUI_STATUS_BAR_X, GUI_STATUS_BAR_Y, GUI_DISPLAY_WIDTH, GUI_STATUS_BAR_HEIGHT);
+    if(x_start < 0) x_start = 0;
+    x_start &= ~1; // keep dots on even columns
+    canvas_set_color(gui->canvas, ColorWhite);
+    canvas_draw_box(gui->canvas, x_start, GUI_STATUS_BAR_RULE_Y - 1, x_end - x_start, 2);
+    canvas_set_color(gui->canvas, ColorBlack);
+    for(int32_t x = x_start; x < x_end; x += 2) {
+        canvas_draw_dot(gui->canvas, x, GUI_STATUS_BAR_RULE_Y);
+    }
+}
+
 static void gui_redraw_status_bar(Gui* gui, bool need_attention) {
     ViewPortArray_it_t it;
     uint8_t left_used = 0;
@@ -79,19 +97,6 @@ static void gui_redraw_status_bar(Gui* gui, bool need_attention) {
 
     canvas_frame_set(
         gui->canvas, GUI_STATUS_BAR_X, GUI_STATUS_BAR_Y, GUI_DISPLAY_WIDTH, GUI_STATUS_BAR_HEIGHT);
-
-    /* for support black theme - paint white area and
-     * draw icon with transparent white color
-     */
-    canvas_set_color(gui->canvas, ColorWhite);
-    canvas_draw_box(gui->canvas, 1, 1, 9, 7);
-    canvas_draw_box(gui->canvas, 7, 3, 58, 6);
-    canvas_draw_box(gui->canvas, 61, 1, 32, 7);
-    canvas_draw_box(gui->canvas, 89, 3, 38, 6);
-    canvas_set_color(gui->canvas, ColorBlack);
-    canvas_set_bitmap_mode(gui->canvas, 1);
-    canvas_draw_icon(gui->canvas, 0, 0, &I_Background_128x11);
-    canvas_set_bitmap_mode(gui->canvas, 0);
 
     // Right side
     uint8_t x = GUI_DISPLAY_WIDTH - 1;
@@ -122,29 +127,9 @@ static void gui_redraw_status_bar(Gui* gui, bool need_attention) {
         }
         ViewPortArray_next(it);
     }
-    // Draw frame around icons on the right
+    // OPSEC: underline the right group with a dotted rule
     if(right_used) {
-        canvas_frame_set(
-            gui->canvas,
-            GUI_DISPLAY_WIDTH - 3 - right_used,
-            GUI_STATUS_BAR_Y,
-            right_used + 3,
-            GUI_STATUS_BAR_HEIGHT);
-        canvas_set_color(gui->canvas, ColorBlack);
-        canvas_draw_rframe(
-            gui->canvas, 0, 0, canvas_width(gui->canvas), canvas_height(gui->canvas), 1);
-        canvas_draw_line(
-            gui->canvas,
-            canvas_width(gui->canvas) - 2,
-            1,
-            canvas_width(gui->canvas) - 2,
-            canvas_height(gui->canvas) - 2);
-        canvas_draw_line(
-            gui->canvas,
-            1,
-            canvas_height(gui->canvas) - 2,
-            canvas_width(gui->canvas) - 2,
-            canvas_height(gui->canvas) - 2);
+        gui_redraw_status_bar_rule(gui, GUI_DISPLAY_WIDTH - 2 - right_used, GUI_DISPLAY_WIDTH);
     }
 
     // Left side
@@ -197,23 +182,9 @@ static void gui_redraw_status_bar(Gui* gui, bool need_attention) {
         left_used += (width + 2);
         x += (width + 2);
     }
-    // Draw frame around icons on the left
+    // OPSEC: underline the left group with a dotted rule
     if(left_used) {
-        canvas_frame_set(gui->canvas, 0, 0, left_used + 3, GUI_STATUS_BAR_HEIGHT);
-        canvas_draw_rframe(
-            gui->canvas, 0, 0, canvas_width(gui->canvas), canvas_height(gui->canvas), 1);
-        canvas_draw_line(
-            gui->canvas,
-            canvas_width(gui->canvas) - 2,
-            1,
-            canvas_width(gui->canvas) - 2,
-            canvas_height(gui->canvas) - 2);
-        canvas_draw_line(
-            gui->canvas,
-            1,
-            canvas_height(gui->canvas) - 2,
-            canvas_width(gui->canvas) - 2,
-            canvas_height(gui->canvas) - 2);
+        gui_redraw_status_bar_rule(gui, 0, left_used + 2);
     }
 }
 
@@ -495,6 +466,27 @@ void gui_set_lockdown(Gui* gui, bool lockdown) {
     gui_update(gui);
 }
 
+void gui_set_inverted(Gui* gui, bool inverted) {
+    furi_check(gui);
+
+    gui_lock(gui);
+    canvas_set_inverted(gui->canvas, inverted);
+    gui_unlock(gui);
+
+    // Request redraw, inversion is applied on commit
+    gui_update(gui);
+}
+
+bool gui_is_inverted(Gui* gui) {
+    furi_check(gui);
+
+    gui_lock(gui);
+    bool inverted = canvas_is_inverted(gui->canvas);
+    gui_unlock(gui);
+
+    return inverted;
+}
+
 Canvas* gui_direct_draw_acquire(Gui* gui) {
     furi_check(gui);
 
@@ -537,6 +529,8 @@ Gui* gui_alloc(void) {
 
     // Drawing canvas
     gui->canvas = canvas_init();
+    // OPSEC: dark mode is the default, the OPSEC service applies user choice
+    canvas_set_inverted(gui->canvas, true);
 
     // Input
     gui->input_queue = furi_message_queue_alloc(8, sizeof(InputEvent));

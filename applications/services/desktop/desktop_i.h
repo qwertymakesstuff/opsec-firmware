@@ -11,6 +11,9 @@
 #include "views/desktop_view_lock_menu.h"
 #include "views/desktop_view_debug.h"
 #include "views/desktop_view_slideshow.h"
+#include "views/desktop_view_opsec_home.h"
+
+#include <opsec/opsec.h>
 
 #include <gui/gui.h>
 #include <gui/view_stack.h>
@@ -56,6 +59,7 @@ struct Desktop {
     DesktopViewPinTimeout* pin_timeout_view;
     DesktopSlideshowView* slideshow_view;
     DesktopViewPinInput* pin_input_view;
+    DesktopViewOpsecHome* opsec_home_view;
 
     ViewStack* main_view_stack;
     ViewStack* locked_view_stack;
@@ -81,6 +85,10 @@ struct Desktop {
 
     DesktopClock clock;
     DesktopSettings settings;
+
+    Opsec* opsec;
+    FuriPubSubSubscription* opsec_subscription;
+    OpsecHomeStyle home_style;
 
     bool in_transition;
     bool app_running;

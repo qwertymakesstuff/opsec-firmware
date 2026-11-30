@@ -1,0 +1,18 @@
+App(
+    appid="opsec",
+    name="OpsecSrv",
+    apptype=FlipperAppType.SERVICE,
+    entry_point="opsec_srv",
+    cdefines=["SRV_OPSEC"],
+    requires=[
+        "gui",
+        "storage",
+        "notification",
+    ],
+    stack_size=1 * 1024,
+    order=65,
+    sdk_headers=[
+        "opsec.h",
+        "opsec_ui.h",
+    ],
+)

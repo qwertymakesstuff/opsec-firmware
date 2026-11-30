@@ -74,6 +74,10 @@ static void submenu_view_draw_callback(Canvas* canvas, void* _model) {
     if(!furi_string_empty(model->header)) {
         canvas_set_font(canvas, FontPrimary);
         canvas_draw_str(canvas, 4, 11, furi_string_get_cstr(model->header));
+        // OPSEC: dotted rule separates the header from the list
+        for(uint8_t x = 0; x < item_width; x += 2) {
+            canvas_draw_dot(canvas, x, 14);
+        }
     }
 
     canvas_set_font(canvas, FontSecondary);
@@ -89,12 +93,13 @@ static void submenu_view_draw_callback(Canvas* canvas, void* _model) {
         if(item_position < items_on_screen) {
             if(position == model->position) {
                 canvas_set_color(canvas, ColorBlack);
-                elements_slightly_rounded_box(
+                canvas_draw_rbox(
                     canvas,
                     0,
                     y_offset + (item_position * item_height) + 1,
                     item_width,
-                    item_height - 2);
+                    item_height - 2,
+                    2);
                 canvas_set_color(canvas, ColorWhite);
             } else {
                 canvas_set_color(canvas, ColorBlack);

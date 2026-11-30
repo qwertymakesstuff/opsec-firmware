@@ -34,6 +34,14 @@ static void variable_item_list_process_left(VariableItemList* variable_item_list
 static void variable_item_list_process_right(VariableItemList* variable_item_list);
 static void variable_item_list_process_ok(VariableItemList* variable_item_list);
 
+static void variable_item_list_draw_arrow(Canvas* canvas, int32_t x, int32_t y, bool left) {
+    // 3x5 triangle centered on row y
+    for(int32_t i = 0; i < 3; i++) {
+        int32_t col = left ? x + i : x + 2 - i;
+        canvas_draw_line(canvas, col, y - i, col, y + i);
+    }
+}
+
 static void variable_item_list_draw_callback(Canvas* canvas, void* _model) {
     VariableItemListModel* model = _model;
 
@@ -59,7 +67,7 @@ static void variable_item_list_draw_callback(Canvas* canvas, void* _model) {
 
             if(position == model->position) {
                 canvas_set_color(canvas, ColorBlack);
-                elements_slightly_rounded_box(canvas, 0, item_y + 1, item_width, item_height - 2);
+                canvas_draw_rbox(canvas, 0, item_y + 1, item_width, item_height - 2, 2);
                 canvas_set_color(canvas, ColorWhite);
             } else {
                 canvas_set_color(canvas, ColorBlack);
@@ -67,8 +75,9 @@ static void variable_item_list_draw_callback(Canvas* canvas, void* _model) {
 
             canvas_draw_str(canvas, 6, item_text_y, item->label);
 
+            // OPSEC: value selector arrows drawn as small solid triangles
             if(item->current_value_index > 0) {
-                canvas_draw_str(canvas, 73, item_text_y, "<");
+                variable_item_list_draw_arrow(canvas, 74, item_text_y - 4, true);
             }
 
             canvas_draw_str_aligned(
@@ -80,7 +89,7 @@ static void variable_item_list_draw_callback(Canvas* canvas, void* _model) {
                 furi_string_get_cstr(item->current_value_text));
 
             if(item->current_value_index < (item->values_count - 1)) {
-                canvas_draw_str(canvas, 115, item_text_y, ">");
+                variable_item_list_draw_arrow(canvas, 117, item_text_y - 4, false);
             }
         }
 

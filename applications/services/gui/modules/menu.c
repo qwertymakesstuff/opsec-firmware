@@ -30,41 +30,75 @@ static void menu_process_up(Menu* menu);
 static void menu_process_down(Menu* menu);
 static void menu_process_ok(Menu* menu);
 
+/* OPSEC launcher layout: four 16px rows, selected row is an inverted bar
+ * with a bold label and a position counter. Navigation wraps around. */
+#define MENU_ROW_HEIGHT   16
+#define MENU_ROWS         4
+#define MENU_ROW_WIDTH    123
+#define MENU_ICON_X       4
+#define MENU_LABEL_X      23
+#define MENU_COUNTER_FONT u8g2_font_4x6_tr
+
+extern const uint8_t MENU_COUNTER_FONT[];
+
 static void menu_draw_callback(Canvas* canvas, void* _model) {
     MenuModel* model = _model;
 
     canvas_clear(canvas);
 
-    size_t position = model->position;
-    size_t items_count = MenuItemArray_size(model->items);
-    if(items_count) {
-        MenuItem* item;
-        size_t shift_position;
-        // First line
+    const size_t items_count = MenuItemArray_size(model->items);
+    if(!items_count) {
         canvas_set_font(canvas, FontSecondary);
-        shift_position = (0 + position + items_count - 1) % items_count;
-        item = MenuItemArray_get(model->items, shift_position);
-        canvas_draw_icon_animation(canvas, 4, 3, item->icon);
-        canvas_draw_str(canvas, 22, 14, item->label);
-        // Second line main
-        canvas_set_font(canvas, FontPrimary);
-        shift_position = (1 + position + items_count - 1) % items_count;
-        item = MenuItemArray_get(model->items, shift_position);
-        canvas_draw_icon_animation(canvas, 4, 25, item->icon);
-        canvas_draw_str(canvas, 22, 36, item->label);
-        // Third line
-        canvas_set_font(canvas, FontSecondary);
-        shift_position = (2 + position + items_count - 1) % items_count;
-        item = MenuItemArray_get(model->items, shift_position);
-        canvas_draw_icon_animation(canvas, 4, 47, item->icon);
-        canvas_draw_str(canvas, 22, 58, item->label);
-        // Frame and scrollbar
-        elements_frame(canvas, 0, 21, 128 - 5, 21);
-        elements_scrollbar(canvas, position, items_count);
-    } else {
-        canvas_draw_str(canvas, 2, 32, "Empty");
+        canvas_draw_str_aligned(canvas, 64, 32, AlignCenter, AlignCenter, "Empty");
         elements_scrollbar(canvas, 0, 0);
+        return;
     }
+
+    const size_t position = model->position;
+    size_t window = 0;
+    if(items_count > MENU_ROWS) {
+        window = position > 0 ? position - 1 : 0;
+        if(window > items_count - MENU_ROWS) window = items_count - MENU_ROWS;
+    }
+
+    for(size_t row = 0; row < MENU_ROWS && window + row < items_count; row++) {
+        const size_t index = window + row;
+        MenuItem* item = MenuItemArray_get(model->items, index);
+        const int32_t y = row * MENU_ROW_HEIGHT;
+        const bool selected = (index == position);
+
+        if(selected) {
+            canvas_set_color(canvas, ColorBlack);
+            canvas_draw_rbox(canvas, 0, y, MENU_ROW_WIDTH, MENU_ROW_HEIGHT, 2);
+            canvas_set_color(canvas, ColorWhite);
+        } else {
+            canvas_set_color(canvas, ColorBlack);
+        }
+
+        canvas_draw_icon_animation(canvas, MENU_ICON_X, y + 1, item->icon);
+
+        canvas_set_font(canvas, selected ? FontPrimary : FontSecondary);
+        FuriString* label = furi_string_alloc_set(item->label);
+        elements_string_fit_width(canvas, label, selected ? 74 : 96);
+        canvas_draw_str(canvas, MENU_LABEL_X, y + 12, furi_string_get_cstr(label));
+        furi_string_free(label);
+
+        if(selected) {
+            char counter[12];
+            snprintf(
+                counter,
+                sizeof(counter),
+                "%02u/%02u",
+                (unsigned)((position + 1) % 1000),
+                (unsigned)(items_count % 1000));
+            canvas_set_custom_u8g2_font(canvas, MENU_COUNTER_FONT);
+            canvas_draw_str_aligned(
+                canvas, MENU_ROW_WIDTH - 4, y + 11, AlignRight, AlignBottom, counter);
+        }
+    }
+
+    canvas_set_color(canvas, ColorBlack);
+    elements_scrollbar(canvas, position, items_count);
 }
 
 static bool menu_input_callback(InputEvent* event, void* context) {

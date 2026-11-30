@@ -103,3 +103,13 @@ void gui_lock(Gui* gui);
  * @param      gui   The Gui instance
  */
 void gui_unlock(Gui* gui);
+
+/** Set hardware display inversion (OPSEC dark mode). Internal API.
+ *
+ * @param      gui       Gui instance
+ * @param      inverted  true for light pixels on a dark field
+ */
+void gui_set_inverted(Gui* gui, bool inverted);
+
+/** Get hardware display inversion state. Internal API. */
+bool gui_is_inverted(Gui* gui);

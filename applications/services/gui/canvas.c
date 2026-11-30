@@ -67,12 +67,29 @@ void canvas_reset(Canvas* canvas) {
     canvas_set_font_direction(canvas, CanvasDirectionLeftToRight);
 }
 
+static void canvas_invert_buffer(Canvas* canvas) {
+    uint32_t* buffer = (uint32_t*)canvas_get_buffer(canvas);
+    const size_t words = canvas_get_buffer_size(canvas) / sizeof(uint32_t);
+    for(size_t i = 0; i < words; i++) {
+        buffer[i] = ~buffer[i];
+    }
+}
+
 void canvas_commit(Canvas* canvas) {
     furi_check(canvas);
+
+    if(canvas->inverted != canvas->inverted_applied) {
+        u8x8_d_st756x_set_inversion(&canvas->fb.u8x8, canvas->inverted);
+        canvas->inverted_applied = canvas->inverted;
+    }
+
     u8g2_SendBuffer(&canvas->fb);
 
     // Iterate over callbacks
     canvas_lock(canvas);
+    const bool invert_for_callbacks = canvas->inverted &&
+                                      CanvasCallbackPairArray_size(canvas->canvas_callback_pair);
+    if(invert_for_callbacks) canvas_invert_buffer(canvas);
     for
         M_EACH(p, canvas->canvas_callback_pair, CanvasCallbackPairArray_t) {
             p->callback(
@@ -81,7 +98,18 @@ void canvas_commit(Canvas* canvas) {
                 canvas_get_orientation(canvas),
                 p->context);
         }
+    if(invert_for_callbacks) canvas_invert_buffer(canvas);
     canvas_unlock(canvas);
+}
+
+void canvas_set_inverted(Canvas* canvas, bool inverted) {
+    furi_check(canvas);
+    canvas->inverted = inverted;
+}
+
+bool canvas_is_inverted(const Canvas* canvas) {
+    furi_check(canvas);
+    return canvas->inverted;
 }
 
 uint8_t* canvas_get_buffer(Canvas* canvas) {

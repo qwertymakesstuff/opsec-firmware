@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Build the OPSEC host screen renderer. Requires a completed firmware build
+# (for compiled icon assets): ./fbt firmware_all
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/../../.." && pwd)"
+ASSETS="${ASSETS:-$ROOT/build/f7-firmware-C/assets/compiled}"
+OUT="$HERE/out"
+mkdir -p "$OUT"
+
+SRCS=(
+  "$HERE/host_stubs.c"
+  "$HERE/render.c"
+  "$ROOT/applications/services/gui/canvas.c"
+  "$ROOT/applications/services/gui/elements.c"
+  "$ROOT/applications/services/gui/icon.c"
+  "$ROOT/applications/services/gui/icon_animation.c"
+  "$ROOT/applications/services/opsec/opsec_ui.c"
+  "$ROOT/lib/toolbox/compress.c"
+  "$ROOT/lib/heatshrink/heatshrink_decoder.c"
+  "$ROOT/lib/heatshrink/heatshrink_encoder.c"
+  "$ASSETS/assets_icons.c"
+)
+for f in "$ROOT"/lib/u8g2/*.c; do SRCS+=("$f"); done
+
+gcc -std=gnu17 -O1 -g -w -DHOST_RENDER -DFURI_NDEBUG \
+  -I"$HERE/stubs" -I"$ROOT/applications/services" -I"$ROOT/applications/services/gui" \
+  -I"$ROOT/lib/u8g2" -I"$ROOT/lib/mlib" -I"$ROOT/lib/toolbox" -I"$ROOT/lib" -I"$ROOT" \
+  -I"$ASSETS" "${SRCS[@]}" -o "$OUT/render" -lm -Wl,--warn-unresolved-symbols
+echo "$OUT/render"

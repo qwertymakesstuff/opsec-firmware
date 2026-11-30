@@ -95,6 +95,8 @@ void desktop_scene_main_on_enter(void* context) {
         desktop->animation_manager, desktop_scene_main_interact_animation_callback);
 
     desktop_main_set_callback(main_view, desktop_scene_main_callback, desktop);
+    desktop_view_opsec_home_set_callback(
+        desktop->opsec_home_view, desktop_scene_main_callback, desktop);
 
     view_dispatcher_switch_to_view(desktop->view_dispatcher, DesktopViewIdMain);
 }
@@ -178,6 +180,18 @@ bool desktop_scene_main_on_event(void* context, SceneManagerEvent event) {
                     desktop_scene_main_open_app_or_profile(
                         desktop, &desktop->settings.dummy_apps[DummyAppRight]);
                 }
+            }
+            consumed = true;
+            break;
+
+        case DesktopOpsecHomeEventOpenRight:
+            // OPSEC home replaces the dolphin, so Right opens the shortcut directly
+            if(!desktop->settings.dummy_mode) {
+                desktop_scene_main_open_app_or_profile(
+                    desktop, &desktop->settings.favorite_apps[FavoriteAppRightShort]);
+            } else {
+                desktop_scene_main_open_app_or_profile(
+                    desktop, &desktop->settings.dummy_apps[DummyAppRight]);
             }
             consumed = true;
             break;

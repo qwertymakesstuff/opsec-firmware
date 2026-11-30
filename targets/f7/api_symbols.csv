@@ -1,5 +1,5 @@
 entry,status,name,type,params
-Version,+,88.5,,
+Version,+,88.6,,
 Header,+,applications/drivers/subghz/cc1101_ext/cc1101_ext_interconnect.h,,
 Header,+,applications/services/bt/bt_service/bt.h,,
 Header,+,applications/services/bt/bt_service/bt_keys_storage.h,,
@@ -39,6 +39,8 @@ Header,+,applications/services/loader/loader.h,,
 Header,+,applications/services/locale/locale.h,,
 Header,+,applications/services/notification/notification.h,,
 Header,+,applications/services/notification/notification_messages.h,,
+Header,+,applications/services/opsec/opsec.h,,
+Header,+,applications/services/opsec/opsec_ui.h,,
 Header,+,applications/services/power/power_service/power.h,,
 Header,+,applications/services/rpc/rpc_app.h,,
 Header,+,applications/services/storage/storage.h,,
@@ -3030,6 +3032,24 @@ Function,+,onewire_slave_set_result_callback,void,"OneWireSlave*, OneWireSlaveRe
 Function,+,onewire_slave_start,void,OneWireSlave*
 Function,+,onewire_slave_stop,void,OneWireSlave*
 Function,-,open_memstream,FILE*,"char**, size_t*"
+Function,+,opsec_cue,void,"Opsec*, OpsecCue"
+Function,+,opsec_get_pubsub,FuriPubSub*,Opsec*
+Function,+,opsec_get_settings,void,"Opsec*, OpsecSettings*"
+Function,+,opsec_get_version_string,const char*,
+Function,+,opsec_set_settings,void,"Opsec*, const OpsecSettings*"
+Function,+,opsec_ui_chip_width,size_t,"Canvas*, const char*"
+Function,+,opsec_ui_draw_chip,size_t,"Canvas*, int32_t, int32_t, const char*, OpsecUiChipStyle"
+Function,+,opsec_ui_draw_glyph,void,"Canvas*, int32_t, int32_t, OpsecUiGlyph"
+Function,+,opsec_ui_draw_header,void,"Canvas*, const char*, const char*"
+Function,+,opsec_ui_draw_hint,size_t,"Canvas*, int32_t, int32_t, OpsecUiGlyph, const char*"
+Function,+,opsec_ui_draw_logo,void,"Canvas*, int32_t, int32_t"
+Function,+,opsec_ui_draw_mark,void,"Canvas*, int32_t, int32_t"
+Function,+,opsec_ui_draw_meter,void,"Canvas*, int32_t, int32_t, size_t, uint32_t, uint32_t"
+Function,+,opsec_ui_draw_rule,void,"Canvas*, int32_t, int32_t, size_t, _Bool"
+Function,+,opsec_ui_draw_scrollbar,void,"Canvas*, int32_t, int32_t, size_t, size_t, size_t"
+Function,+,opsec_ui_draw_selection,void,"Canvas*, int32_t, int32_t, size_t, size_t"
+Function,+,opsec_ui_hint_width,size_t,"Canvas*, const char*"
+Function,+,opsec_ui_set_font,void,"Canvas*, OpsecUiFont"
 Function,+,path_append,void,"FuriString*, const char*"
 Function,+,path_concat,void,"const char*, const char*, FuriString*"
 Function,+,path_contains_only_ascii,_Bool,const char*

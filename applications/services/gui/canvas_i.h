@@ -47,6 +47,8 @@ struct Canvas {
     CompressIcon* compress_icon;
     CanvasCallbackPairArray_t canvas_callback_pair;
     FuriMutex* mutex;
+    bool inverted; /**< requested hardware inversion (OPSEC dark mode) */
+    bool inverted_applied; /**< inversion state last sent to the display */
 };
 
 /** Allocate memory and initialize canvas
@@ -82,6 +84,21 @@ void canvas_frame_set(
  * @param      orientation  CanvasOrientation
  */
 void canvas_set_orientation(Canvas* canvas, CanvasOrientation orientation);
+
+/** Request hardware display inversion. Applied on the next canvas_commit().
+ *
+ * Inversion is purely a display property: drawing code and framebuffer
+ * contents are unchanged, so every application stays compatible. Frames
+ * delivered to commit callbacks (screen streaming, screenshots) are
+ * inverted in software to match what is shown on the device.
+ *
+ * @param      canvas    Canvas instance
+ * @param      inverted  true for light pixels on a dark field
+ */
+void canvas_set_inverted(Canvas* canvas, bool inverted);
+
+/** Get requested hardware display inversion */
+bool canvas_is_inverted(const Canvas* canvas);
 
 /** Get canvas orientation
  *

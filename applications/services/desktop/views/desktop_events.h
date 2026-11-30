@@ -16,6 +16,8 @@ typedef enum {
     DesktopDummyEventOpenDown,
     DesktopDummyEventOpenOk,
 
+    DesktopOpsecHomeEventOpenRight,
+
     DesktopLockedEventUnlocked,
     DesktopLockedEventUpdate,
     DesktopLockedEventShowPinInput,
@@ -57,4 +59,5 @@ typedef enum {
     DesktopGlobalApiUnlock,
     DesktopGlobalSaveSettings,
     DesktopGlobalReloadSettings,
+    DesktopGlobalOpsecSettingsChanged,
 } DesktopEvent;

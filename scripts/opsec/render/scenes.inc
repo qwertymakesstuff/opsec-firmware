@@ -1,0 +1,41 @@
+/* Scenes rendered by the host renderer */
+#include "scenes_fonts.inc"
+#include "scenes_home.inc"
+#include "scenes_widgets.inc"
+
+static void scene_components(Canvas* canvas) {
+    opsec_ui_draw_header(canvas, "Components", "03/11");
+    size_t x = 2;
+    x += opsec_ui_draw_chip(canvas, x, 15, "SD", OpsecUiChipOutline) + 2;
+    x += opsec_ui_draw_chip(canvas, x, 15, "BT", OpsecUiChipSolid) + 2;
+    x += opsec_ui_draw_chip(canvas, x, 15, "USB", OpsecUiChipMuted) + 2;
+    opsec_ui_draw_selection(canvas, 0, 27, 123, 12);
+    canvas_set_font(canvas, FontSecondary);
+    canvas_draw_str(canvas, 4, 36, "Selected row");
+    canvas_set_color(canvas, ColorBlack);
+    opsec_ui_draw_meter(canvas, 4, 43, 60, 40, 100);
+    x = 2;
+    x += opsec_ui_draw_hint(canvas, x, 62, OpsecUiGlyphOk, "Open") + 6;
+    x += opsec_ui_draw_hint(canvas, x, 62, OpsecUiGlyphLeft, NULL) + 1;
+    x += opsec_ui_draw_hint(canvas, x, 62, OpsecUiGlyphRight, "Fav") + 6;
+    x += opsec_ui_draw_hint(canvas, x, 62, OpsecUiGlyphBack, "Exit") + 6;
+    opsec_ui_draw_scrollbar(canvas, 128, 12, 52, 2, 11);
+}
+
+static const struct {
+    const char* name;
+    uint32_t tick;
+    SceneDraw draw;
+} scenes[] = {
+    {"components", 0, scene_components},
+    {"home", 0, scene_home},
+    {"home_alert", 0, scene_home_alert},
+    {"launcher_top", 0, scene_launcher_top},
+    {"launcher_mid", 0, scene_launcher_mid},
+    {"submenu", 0, scene_submenu},
+    {"varlist", 0, scene_varlist},
+    {"dialog", 0, scene_dialog},
+    {"buttons", 0, scene_buttons},
+    {"fonts_small", 0, scene_fonts_small},
+    {"fonts_clock", 0, scene_fonts_clock},
+};

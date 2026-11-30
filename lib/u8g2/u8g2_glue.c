@@ -223,6 +223,12 @@ void u8x8_d_st756x_set_contrast(u8x8_t* u8x8, int8_t contrast_offset) {
     u8x8_cad_EndTransfer(u8x8);
 }
 
+void u8x8_d_st756x_set_inversion(u8x8_t* u8x8, bool inverted) {
+    u8x8_cad_StartTransfer(u8x8);
+    u8x8_cad_SendCmd(u8x8, ST756X_CMD_INVERSE_DISPLAY | (inverted ? 1 : 0));
+    u8x8_cad_EndTransfer(u8x8);
+}
+
 uint8_t u8x8_d_st756x_flipper(u8x8_t* u8x8, uint8_t msg, uint8_t arg_int, void* arg_ptr) {
     /* call common procedure first and handle messages there */
     if(u8x8_d_st756x_common(u8x8, msg, arg_int, arg_ptr) == 0) {

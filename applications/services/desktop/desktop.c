@@ -18,6 +18,7 @@ static void desktop_auto_lock_arm(Desktop*);
 static void desktop_auto_lock_inhibit(Desktop*);
 static void desktop_start_auto_lock_timer(Desktop*);
 static void desktop_apply_settings(Desktop*);
+static void desktop_apply_home_style(Desktop*, OpsecHomeStyle);
 
 static void desktop_loader_callback(const void* message, void* context) {
     furi_assert(context);
@@ -127,13 +128,17 @@ static bool desktop_custom_event_callback(void* context, uint32_t event) {
             animation_manager_unload_and_stall_animation(desktop->animation_manager);
         }
 
+        desktop_view_opsec_home_set_suspended(desktop->opsec_home_view, true);
         desktop_auto_lock_inhibit(desktop);
         desktop->app_running = true;
 
         furi_semaphore_release(desktop->animation_semaphore);
 
     } else if(event == DesktopGlobalAfterAppFinished) {
-        animation_manager_load_and_continue_animation(desktop->animation_manager);
+        if(desktop->home_style == OpsecHomeStyleClassic) {
+            animation_manager_load_and_continue_animation(desktop->animation_manager);
+        }
+        desktop_view_opsec_home_set_suspended(desktop->opsec_home_view, false);
         desktop_auto_lock_arm(desktop);
         desktop->app_running = false;
 
@@ -149,6 +154,11 @@ static bool desktop_custom_event_callback(void* context, uint32_t event) {
     } else if(event == DesktopGlobalReloadSettings) {
         desktop_settings_load(&desktop->settings);
         desktop_apply_settings(desktop);
+
+    } else if(event == DesktopGlobalOpsecSettingsChanged) {
+        OpsecSettings opsec_settings;
+        opsec_get_settings(desktop->opsec, &opsec_settings);
+        desktop_apply_home_style(desktop, opsec_settings.home_style);
 
     } else {
         return scene_manager_handle_custom_event(desktop->scene_manager, event);
@@ -240,6 +250,67 @@ static void desktop_apply_settings(Desktop* desktop) {
     desktop->in_transition = false;
 }
 
+/* Background layer of the desktop: OPSEC home or dolphin animation.
+ * Stacks are rebuilt so the background always sits under the locked view. */
+static void desktop_rebuild_view_stacks(Desktop* desktop, OpsecHomeStyle style) {
+    View* main_view = desktop_main_get_view(desktop->main_view);
+    View* locked_view = desktop_view_locked_get_view(desktop->locked_view);
+    View* old_background = (desktop->home_style == OpsecHomeStyleClassic) ?
+                               animation_manager_get_animation_view(desktop->animation_manager) :
+                               desktop_view_opsec_home_get_view(desktop->opsec_home_view);
+    View* new_background = (style == OpsecHomeStyleClassic) ?
+                               animation_manager_get_animation_view(desktop->animation_manager) :
+                               desktop_view_opsec_home_get_view(desktop->opsec_home_view);
+
+    view_stack_remove_view(desktop->main_view_stack, locked_view);
+    view_stack_remove_view(desktop->main_view_stack, old_background);
+    view_stack_remove_view(desktop->main_view_stack, main_view);
+    view_stack_add_view(desktop->main_view_stack, main_view);
+    view_stack_add_view(desktop->main_view_stack, new_background);
+    view_stack_add_view(desktop->main_view_stack, locked_view);
+
+    view_stack_remove_view(desktop->locked_view_stack, locked_view);
+    view_stack_remove_view(desktop->locked_view_stack, old_background);
+    view_stack_add_view(desktop->locked_view_stack, new_background);
+    view_stack_add_view(desktop->locked_view_stack, locked_view);
+}
+
+static void desktop_apply_home_style(Desktop* desktop, OpsecHomeStyle style) {
+    if(style == desktop->home_style) return;
+    FURI_LOG_I(TAG, "Home style: %s", style == OpsecHomeStyleClassic ? "classic" : "opsec");
+
+    desktop->in_transition = true;
+
+    if(style == OpsecHomeStyleOpsec) {
+        // Dolphin animations stay frozen while the OPSEC home is shown.
+        // Dolphin XP keeps accumulating, so switching back loses nothing.
+        if(!desktop->app_running &&
+           animation_manager_is_animation_loaded(desktop->animation_manager)) {
+            animation_manager_unload_and_stall_animation(desktop->animation_manager);
+        }
+        desktop_rebuild_view_stacks(desktop, style);
+        desktop->home_style = style;
+    } else {
+        desktop_rebuild_view_stacks(desktop, style);
+        desktop->home_style = style;
+        if(!desktop->app_running &&
+           !animation_manager_is_animation_loaded(desktop->animation_manager)) {
+            animation_manager_load_and_continue_animation(desktop->animation_manager);
+        }
+    }
+
+    desktop->in_transition = false;
+}
+
+static void desktop_opsec_callback(const void* message, void* context) {
+    Desktop* desktop = context;
+    const OpsecEvent* event = message;
+    if(event->type == OpsecEventSettingsChanged) {
+        view_dispatcher_send_custom_event(
+            desktop->view_dispatcher, DesktopGlobalOpsecSettingsChanged);
+    }
+}
+
 static void desktop_init_settings(Desktop* desktop) {
     furi_pubsub_subscribe(storage_get_pubsub(desktop->storage), desktop_storage_callback, desktop);
 
@@ -280,6 +351,8 @@ static Desktop* desktop_alloc(void) {
     desktop->pin_input_view = desktop_view_pin_input_alloc();
     desktop->pin_timeout_view = desktop_view_pin_timeout_alloc();
     desktop->slideshow_view = desktop_view_slideshow_alloc();
+    desktop->opsec_home_view = desktop_view_opsec_home_alloc();
+    desktop->home_style = OpsecHomeStyleClassic; // matches the stacks built below
 
     desktop->main_view_stack = view_stack_alloc();
     desktop->main_view = desktop_main_alloc();
@@ -407,6 +480,8 @@ void desktop_lock(Desktop* desktop) {
     furi_pubsub_publish(desktop->status_pubsub, &status);
 
     desktop->locked = true;
+
+    if(desktop->opsec) opsec_cue(desktop->opsec, OpsecCueLock);
 }
 
 void desktop_unlock(Desktop* desktop) {
@@ -432,6 +507,8 @@ void desktop_unlock(Desktop* desktop) {
     furi_pubsub_publish(desktop->status_pubsub, &status);
 
     desktop->locked = false;
+
+    if(desktop->opsec) opsec_cue(desktop->opsec, OpsecCueUnlock);
 }
 
 void desktop_set_dummy_mode_state(Desktop* desktop, bool enabled) {
@@ -517,6 +594,13 @@ int32_t desktop_srv(void* p) {
     Desktop* desktop = desktop_alloc();
 
     desktop_init_settings(desktop);
+
+    desktop->opsec = furi_record_open(RECORD_OPSEC);
+    desktop->opsec_subscription =
+        furi_pubsub_subscribe(opsec_get_pubsub(desktop->opsec), desktop_opsec_callback, desktop);
+    OpsecSettings opsec_settings;
+    opsec_get_settings(desktop->opsec, &opsec_settings);
+    desktop_apply_home_style(desktop, opsec_settings.home_style);
 
     scene_manager_next_scene(desktop->scene_manager, DesktopSceneMain);
 
